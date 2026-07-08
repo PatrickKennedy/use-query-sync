@@ -15,6 +15,7 @@ const componentFactory = () =>
   defineComponent({
     setup() {
       const { computedQS, DefaultSymbol } = useQuerySync()
+      const multiValueBehavior = ref<'array' | 'first' | 'last'>('array')
       const readonly = ref(false)
       const cacheonly = ref(false)
       const restoreCache = ref(false)
@@ -22,6 +23,14 @@ const componentFactory = () =>
       // Tests debounce handling
       const debouncedParam = computedQS('debounced', {
         debounce: DEBOUNCE_TIME,
+        readonly,
+        cacheonly,
+        restoreCache,
+      })
+
+      // Tests behavior when there are multiple instances of a param in the query string
+      const multiValue = computedQS('multiValue', {
+        multiValueBehavior,
         readonly,
         cacheonly,
         restoreCache,
@@ -57,10 +66,12 @@ const componentFactory = () =>
 
       return {
         DefaultSymbol,
+        multiValueBehavior,
         readonly,
         cacheonly,
         restoreCache,
         debouncedParam,
+        multiValue,
         search,
         selected,
         page,
@@ -173,6 +184,26 @@ describe('useQuerySync', () => {
     vi.advanceTimersByTime(DEBOUNCE_TIME)
     await flushPromises()
     expect(route.value.query.debounced).toBe('second')
+  })
+
+  describe('multiValueBehavior', () => {
+    test.for([
+      ['array', ['1', '2', '3']],
+      ['first', '1'],
+      ['last', '3'],
+    ] as const)(
+      'multiValueBehavior `%s` returns `%o`',
+      async ([behavior, expected], { router, component }) => {
+        expect.hasAssertions()
+        router.setQuery({ multiValue: ['1', '2', '3'] })
+
+        const wrapper = mount(component)
+        wrapper.vm.multiValueBehavior = behavior
+
+        await flushPromises()
+        expect(wrapper.vm.multiValue).toEqual(expected)
+      }
+    )
   })
 
   describe('default values', () => {

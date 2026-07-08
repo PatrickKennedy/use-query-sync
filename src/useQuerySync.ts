@@ -102,7 +102,7 @@ export interface WatchParamOptions<T> {
    * 'first' will take the left-most value
    * 'last' will take the right-most value
    */
-  multiValueBehavior?: 'array' | 'first' | 'last'
+  multiValueBehavior?: MaybeRef<'array' | 'first' | 'last'>
   /** if true will save and load from local storage (if configured) */
   useLocalStorage?: boolean
   /** if true will use `router.replace` instead of `router.push` */
@@ -601,10 +601,23 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
       const queryValue = route.query[name]
 
       if (queryValue) {
+        let selectedValue: QueryValue
+        switch (unref(options.multiValueBehavior)) {
+          case 'first':
+            selectedValue = queryValue[0]
+            break
+          case 'last':
+            selectedValue = queryValue[queryValue.length - 1]
+            break
+          case 'array':
+          default:
+            selectedValue = queryValue
+            break
+        }
         if (transformGet) {
-          const value = Array.isArray(queryValue)
-            ? queryValue.flatMap(v => transformGet(v))
-            : transformGet(queryValue)
+          const value = Array.isArray(selectedValue)
+            ? selectedValue.flatMap(v => transformGet(v))
+            : transformGet(selectedValue)
           // logger.debug('[%s] transformed value: ', name, value)
           if (value != null) return trace(value)
         }
@@ -612,7 +625,7 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
         // it's up to the user to pass a transformer if they want something
         // other than a string. If they don't and explicitly set a non-string
         // type then this will lie.
-        return trace(queryValue as T)
+        return trace(selectedValue)
       }
 
       // the local value will have already been transformed
