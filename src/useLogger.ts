@@ -30,10 +30,8 @@ const formatTime = (time: Date) => {
   return `${hours}:${minutes}:${seconds}`
 }
 
-console.log(
-  'logging',
-  import.meta.env.DEV || import.meta.vitest ? 'enabled' : 'disabled'
-)
+if (import.meta.env.DEV || import.meta.env.VITEST)
+  console.log('[useLogger] logging enabled')
 
 /**
  * Provides a simple way to neatly log messages to the console.
@@ -58,12 +56,13 @@ export const useLogger = (module: string, name?: string) => {
       `[${module}] %s`,
     ]
 
-    if (name)
+    if (name) {
       logStack.push(
         `[%c${name}%c] %s`,
         `color: ${stringToColor(name)}`,
         'color: unset'
       )
+    }
 
     if (args.length) logStack.push(...(args as LogStackLine[]))
 
@@ -83,14 +82,10 @@ export const useLogger = (module: string, name?: string) => {
     _log(console.error, ...args)
 
   const group: typeof console.group = (...args: unknown[]) => {
-    if (import.meta.env.MODE === 'development') {
-      console.group(...args)
-    }
+    if (import.meta.env.DEV) console.group(...args)
   }
   const groupEnd: typeof console.groupEnd = () => {
-    if (import.meta.env.MODE === 'development') {
-      console.groupEnd()
-    }
+    if (import.meta.env.DEV) console.groupEnd()
   }
 
   return {

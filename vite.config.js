@@ -1,7 +1,4 @@
 // vite.config.js
-
-import path from 'node:path'
-
 import Vue from '@vitejs/plugin-vue'
 import AutoImport from 'unplugin-auto-import/vite'
 import { defineConfig, mergeConfig } from 'vite'
@@ -31,9 +28,8 @@ import { defineConfig, mergeConfig } from 'vite'
 export const baseConfig = defineConfig({
   build: {
     lib: {
-      entry: path.resolve(__dirname, 'src', 'index.ts'),
+      entry: new URL('./src/index.ts', import.meta.url).href,
       name: 'useQuerySync',
-      fileName: 'use-query-string-sync',
       formats: ['es', 'cjs'],
     },
     rollupOptions: {
@@ -43,7 +39,7 @@ export const baseConfig = defineConfig({
     },
   },
   plugins: [
-    Vue({ optionsAPI: false }),
+    Vue({ features: { optionsAPI: false } }),
     // Checker({ vueTsc: true }),
 
     // https://github.com/antfu/unplugin-auto-import
@@ -66,9 +62,6 @@ export const baseConfig = defineConfig({
 export default mergeConfig(
   baseConfig,
   defineConfig({
-    define: {
-      'import.meta.vitest': 'undefined',
-    },
     build: {
       sourcemap: true,
     },

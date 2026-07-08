@@ -13,5 +13,8 @@
     "resolveJsonModule": true,
     "allowJs": true,
     "checkJs": true,
+    "types": [
+      "node"
+    ]
   }
 }

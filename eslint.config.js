@@ -2,6 +2,7 @@
 import eslint from '@eslint/js'
 import pluginVitest from '@vitest/eslint-plugin'
 import { defineConfig } from 'eslint/config'
+import configPrettier from 'eslint-config-prettier/flat'
 import pluginSimpleImportSort from 'eslint-plugin-simple-import-sort'
 import pluginVue from 'eslint-plugin-vue'
 import globals from 'globals'
@@ -33,6 +34,13 @@ export default defineConfig([
     rules: {
       '@typescript-eslint/explicit-module-boundary-types': 'off',
       'no-undef': 'off',
+      /**
+       * Enforce a consistent import order and grouping. It uses the default
+       * group order of `builtin`, `external`, `internal`, etc. which is common
+       * at least to Python's PEP 8 style guide.
+       *
+       * @see https://github.com/lydell/eslint-plugin-simple-import-sort
+       */
       'simple-import-sort/imports': [
         'error',
         {
@@ -117,6 +125,38 @@ export default defineConfig([
         ...globals.node,
         ...globals.vitest,
       },
+    },
+  },
+  /**
+   * Disabled formatting rules that conflict with Prettier
+   * Placing the config at the end ensures the rules it disables aren't overwritten
+   */
+  configPrettier,
+  {
+    rules: {
+      /**
+       * Allows brace-less single-line control statements but requires them
+       * for any multi-line nesting. This provides a balance between cleaner
+       * looking code and more readable code.
+       *
+       * `consistent` means if any control statement in a block uses braces they
+       * all must use braces.
+       *
+       * @see https://eslint.org/docs/latest/rules/curly#multi-or-nest
+       *
+       * While the Prettier config warns against using `multi-or-nest` because
+       * it may add line breaks, those situations will self-resolve with an
+       * additional `eslint --fix` to settle the rules.
+       *
+       * @see https://github.com/prettier/eslint-config-prettier?tab=readme-ov-file#curly
+       *
+       * The following example highlights this edge case (place it in a file and
+       * run the standard formatting and linting commands).
+       *
+       * @example
+       * if (condition) doSomething(param1, param2, param3, param4, param5, param6, param7, param8, param9, param10, param11, param12)
+       */
+      curly: ['error', 'multi-or-nest', 'consistent'],
     },
   },
 ])
