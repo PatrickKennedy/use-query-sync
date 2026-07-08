@@ -1,0 +1,23 @@
+{
+  "extends": [
+    "@tsconfig/node24/tsconfig.json",
+    "./tsconfig.app.json"
+  ],
+  "include": [
+    "*.d.ts",
+    "**/__tests__/*",
+    "**/*.spec.*",
+    "tests/**/*"
+  ],
+  "exclude": [],
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.vitest.tsbuildinfo",
+    "allowJs": true,
+    "checkJs": true,
+    "types": [
+      "vite/client",
+      "vitest/globals",
+      "vitest/importMeta",
+    ]
+  }
+}
