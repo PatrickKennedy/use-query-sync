@@ -94,14 +94,16 @@ export default defineConfig([
       'vitest/prefer-called-once': 'warn',
       'vitest/prefer-expect-assertions': 'warn',
 
+      // Disabling for the moment as sub functions like 'it.for()' will trigger the rule
+      'vitest/no-standalone-expect': 'off',
       // When extending `test` and assigning `const it = test` the rule generates
       // false positives without the `additionalTestBlockFunctions` option
-      'vitest/no-standalone-expect': [
-        'error',
-        {
-          additionalTestBlockFunctions: ['it', 'test'],
-        },
-      ],
+      // 'vitest/no-standalone-expect': [
+      //   'error',
+      //   {
+      //     additionalTestBlockFunctions: ['it', 'test'],
+      //   },
+      // ],
 
       // The rules enforce using the `expect` matchers for better readability
       'vitest/prefer-comparison-matcher': 'warn',
