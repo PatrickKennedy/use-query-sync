@@ -6,17 +6,17 @@ export interface WebStorageConfig {
   store: Storage
 }
 
-export type WebStorageValue = Record<string, syncableTypes>
+export type WebStorageValue<T extends syncableTypes> = Record<string, T>
 
 /**
  * A helper function for storing states in the browser's local or session storage.
- * @param state an object that will be stored
+ * @param state a single-depth object to store
  * @param storageConfig
  * @param merge set this to `true` to merge new value properties with already
  * existing value properties, otherwise the existing value will be overwrited
  */
-export function setItemInWebStorage(
-  state: WebStorageValue,
+export function setItemInWebStorage<T extends syncableTypes>(
+  state: WebStorageValue<T>,
   storageConfig: WebStorageConfig,
   merge = false
 ) {
@@ -40,10 +40,10 @@ export function removeItemInWebStorage(storageConfig: WebStorageConfig) {
  * A helper function for retrieving a state value from the browser's local or session storage.
  * @param storageConfig
  */
-export function getItemInWebStorage<T extends WebStorageValue>(
+export function getItemInWebStorage<T extends syncableTypes>(
   storageConfig: WebStorageConfig,
-  defaultValue: T = {} as T
-): T {
+  defaultValue: WebStorageValue<T> = {} as WebStorageValue<T>
+) {
   const { key, store } = storageConfig
   const value = store.getItem(key)
 
@@ -51,7 +51,7 @@ export function getItemInWebStorage<T extends WebStorageValue>(
   if (value === null) return defaultValue
 
   try {
-    return JSON.parse(value)
+    return JSON.parse(value) as WebStorageValue<T>
   } catch (e) {
     // if we can't parse the value, throw it out
     if (e instanceof SyntaxError) {
