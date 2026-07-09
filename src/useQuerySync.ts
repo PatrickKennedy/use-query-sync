@@ -589,52 +589,72 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
      * 3. the storage value if it  exists
      */
     const handleGet = () => {
-      const trace = <T>(v: T) => {
-        logger.debug('[%s] get', name, v)
-        return v
-      }
-      if (unref(options.cacheonly)) {
-        logger.debug(`[${name}] cacheonly, returned cache:`, cachedValue.value)
-        return trace(cachedValue.value)
-      }
-
-      const queryValue = route.query[name]
-
-      if (queryValue) {
-        let selectedValue: QueryValue
-        switch (unref(options.multiValueBehavior)) {
-          case 'first':
-            selectedValue = queryValue[0]
-            break
-          case 'last':
-            selectedValue = queryValue[queryValue.length - 1]
-            break
-          case 'array':
-          default:
-            selectedValue = queryValue
-            break
-        }
-        if (transformGet) {
-          const value = Array.isArray(selectedValue)
-            ? selectedValue.flatMap(v => transformGet(v))
-            : transformGet(selectedValue)
-          // logger.debug('[%s] transformed value: ', name, value)
-          if (value != null) return trace(value)
+      const _get = () => {
+        if (unref(options.cacheonly)) {
+          logger.debug(
+            `[${name}] cacheonly, returned cache:`,
+            cachedValue.value
+          )
+          return cachedValue.value
         }
 
-        // it's up to the user to pass a transformer if they want something
-        // other than a string. If they don't and explicitly set a non-string
-        // type then this will lie.
-        return trace(selectedValue)
+        let tempValue = route.query[name]
+
+        if (!tempValue) {
+          if (syncOptions.storageConfig) {
+            tempValue = getItemInWebStorage<QueryValue>(
+              syncOptions.storageConfig
+            )?.[name]
+          }
+        }
+
+        if (tempValue) {
+          let selectedValue: QueryValue
+          if (Array.isArray(tempValue)) {
+            switch (unref(options.multiValueBehavior)) {
+              case 'first':
+                selectedValue = tempValue[0]
+                break
+              case 'last':
+                selectedValue = tempValue[tempValue.length - 1]
+                break
+              case 'array':
+              default:
+                selectedValue = tempValue
+                break
+            }
+          } else {
+            selectedValue = tempValue
+          }
+
+          if (transformGet) {
+            let value: T | T[]
+            if (Array.isArray(selectedValue)) {
+              value = selectedValue.flatMap(v =>
+                transformGet(v)
+              ) as T extends (infer U)[] ? U[] : T
+            } else {
+              value = transformGet(selectedValue)
+            }
+
+            // logger.debug('[%s] transformed value: ', name, value)
+            if (value != null) return value
+          }
+
+          // it's up to the user to pass a transformer if they want something
+          // other than a string. If they don't and explicitly set a non-string
+          // type then this will lie.
+          return selectedValue as T
+        }
+
+        return toValue(options.defaultValue)
       }
 
-      // the local value will have already been transformed
-      let storageValue: T | null | undefined
-      if (syncOptions.storageConfig)
-        storageValue = getItemInWebStorage(syncOptions.storageConfig)?.[name]
-      // logger.debug('[%s] web storage value:', name, storageValue)
+      const v = _get()
 
-      return trace(storageValue ?? toValue(options.defaultValue))
+      logger.debug('[%s] get', name, v)
+
+      return v
     }
 
     /**
@@ -704,10 +724,12 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
 
         normalQuery = { [name]: null }
       } else {
-        // don't store a normalized value so we don't have to transform it
-        // on the way out of storage
-        if (syncOptions.storageConfig)
-          setItemInWebStorage({ [name]: newValue }, syncOptions.storageConfig)
+        if (syncOptions.storageConfig) {
+          setItemInWebStorage<QueryValue>(
+            { [name]: normalizedValue },
+            syncOptions.storageConfig
+          )
+        }
 
         normalQuery = { [name]: normalizedValue }
       }
