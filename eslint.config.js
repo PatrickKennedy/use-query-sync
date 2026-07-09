@@ -79,7 +79,11 @@ export default defineConfig([
   },
   {
     name: 'test-files',
-    files: ['**/*.spec.{js,ts}', '**/tests/**/*.{js,ts}'],
+    files: [
+      '**/*.spec.{js,ts}',
+      '**/*.spec-d.{js,ts}',
+      '**/tests/**/*.{js,ts}',
+    ],
     plugins: {
       vitest: pluginVitest,
     },
