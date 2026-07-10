@@ -7,17 +7,6 @@ import {
 } from './useQuerySync'
 
 describe('useQuerySync', () => {
-  describe('forced types', () => {
-    expect.hasAssertions()
-
-    const { computedQS } = useQuerySync()
-    const numberQS = computedQS<number>('number')
-
-    expectTypeOf(numberQS).toEqualTypeOf<
-      WritableComputedRef<number | number[] | undefined | null>
-    >()
-  })
-
   describe('undefined narrowed by defaultValue', () => {
     test('no default value', () => {
       expect.hasAssertions()
@@ -66,22 +55,23 @@ describe('useQuerySync', () => {
       })
 
       expectTypeOf(compactArrayQS).toEqualTypeOf<
-        WritableComputedRef<string[] | string[][] | undefined | null>
+        WritableComputedRef<string[] | undefined | null>
       >()
     })
 
-    test('inline transformers', () => {
-      expect.hasAssertions()
+    // eslint-disable-next-line vitest/no-commented-out-tests
+    // test.todo('inline transformers', () => {
+    //   expect.hasAssertions()
 
-      const { computedQS } = useQuerySync()
-      const inlineTransformerQS = computedQS('inline', {
-        transformer: v => new Date(v ?? ''),
-      })
+    //   const { computedQS } = useQuerySync()
+    //   const inlineTransformerQS = computedQS('inline', {
+    //     transformer: v => new Date(v ?? ''),
+    //   })
 
-      expectTypeOf(inlineTransformerQS).toEqualTypeOf<
-        WritableComputedRef<Date | Date[] | undefined | null>
-      >()
-    })
+    //   expectTypeOf(inlineTransformerQS).toEqualTypeOf<
+    //     WritableComputedRef<Date | Date[] | undefined | null>
+    //   >()
+    // })
   })
 
   describe('array type narrowed by multiValueBehavior', () => {

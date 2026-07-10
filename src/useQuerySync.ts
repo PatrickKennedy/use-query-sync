@@ -90,6 +90,25 @@ export type Transformer<T> =
 type MultiValueBehavior = undefined | 'array' | 'first' | 'last'
 type DefaultValueOption<T> = undefined | T | (() => T)
 
+/**
+ * Calculate the actual return type based on the passed behavior
+ *
+ * Because `QueryValue` can be either a single or array of values we have to
+ * provide the user a way to constrain them if desired. This type centralizes
+ * the logic for what type can be returned.
+ */
+type ReturnShape<T, B extends MultiValueBehavior> = B extends 'first' | 'last'
+  ? T
+  : // Ensure that transformers that return arrays don't have their type wrapped
+    // in another array. The value goes through a flatMap but because of where the
+    // type is inferred it doesn't realize that the array is being flattened.
+    T | (T extends (infer U)[] ? U : T)[]
+
+/**
+ * If the default value is not provided, then the type could be undefined or null
+ */
+type MaybeDefaulted<T, D> = undefined extends D ? T | undefined | null : T
+
 export interface WatchParamOptions<
   T,
   B extends MultiValueBehavior = undefined,
@@ -521,7 +540,7 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
    * @param options the watch options
    * @returns a writable computed ref
    */
-  const computedQS = <
+  function computedQS<
     // assigning to a default doesn't prevent the type from being inferred
     // this makes it safe to return the raw query back
     T extends syncableTypes = string | null | (string | null)[],
@@ -530,11 +549,8 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
   >(
     name: string,
     options: WatchParamOptions<T, B, D> = {}
-  ) => {
-    type ReturnShape = B extends 'first' | 'last' ? T : T | T[]
-    type ReturnWithDefault = undefined extends D
-      ? ReturnShape | undefined | null
-      : NonNullable<ReturnShape>
+  ): WritableComputedRef<MaybeDefaulted<ReturnShape<T, B>, D>, T | symbol> {
+    type InternalReturnType = MaybeDefaulted<ReturnShape<T, B>, D>
 
     /** The last seen/known value to be returned if cacheonly */
     const cachedValue = ref<T>()
@@ -605,12 +621,17 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
      * 3. the storage value if it  exists
      */
     const handleGet = () => {
-      const _get = (): ReturnWithDefault => {
+      const _getDefaultValue = () =>
+        options.defaultValue === undefined
+          ? undefined
+          : toValue(options.defaultValue)
+
+      const _get = (): InternalReturnType => {
         if (unref(options.cacheonly)) {
-          const cached = cachedValue.value ?? toValue(options.defaultValue)
+          const cached = cachedValue.value ?? _getDefaultValue()
 
           logger.debug(`[${name}] cacheonly, returned cache:`, cached)
-          return cached
+          return cached as InternalReturnType
         }
 
         let tempValue = route.query[name]
@@ -643,16 +664,16 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
           }
 
           if (transformGet) {
-            let value: T | T[]
             if (Array.isArray(selectedValue)) {
-              const mappedValue = selectedValue.flatMap<T>(v => transformGet(v))
-              value = mappedValue
-            } else {
-              value = transformGet(selectedValue)
+              return selectedValue.flatMap(v =>
+                transformGet(v)
+              ) as InternalReturnType
             }
 
+            const value = transformGet(selectedValue)
+
             // logger.debug('[%s] transformed value: ', name, value)
-            if (value != null) return value
+            return value
           }
 
           // it's up to the user to pass a transformer if they want something
@@ -661,9 +682,7 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
           return selectedValue as T
         }
 
-        if (options.defaultValue == null) return undefined
-
-        return toValue(options.defaultValue)
+        return _getDefaultValue() as InternalReturnType
       }
 
       const v = _get()
@@ -684,7 +703,7 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
      * - storing values to persistent storage
      */
     const handleSet = (value: MaybeRef) => {
-      let newValue = toValue(value)
+      let newValue = unref(value)
       // Always resolve the value to the default first if needed so logging
       // is effectively normalized
       if (newValue === DefaultSymbol) {
@@ -762,7 +781,10 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
       set: restoringCache ? handleSet : debouncedSet,
     })
 
-    return handler
+    return handler as WritableComputedRef<
+      MaybeDefaulted<ReturnShape<T, B>, D>,
+      T | symbol
+    >
   }
 
   return {
