@@ -87,14 +87,21 @@ export type Transformer<T> =
       set?: QueryTransformerFunction
     }
 
-export interface WatchParamOptions<T> {
+type MultiValueBehavior = undefined | 'array' | 'first' | 'last'
+type DefaultValueOption<T> = undefined | T | (() => T)
+
+export interface WatchParamOptions<
+  T,
+  B extends MultiValueBehavior = undefined,
+  D extends DefaultValueOption<T> = undefined,
+> {
   /**
    * a value to use if the query is empty
    *
    * TYPE NOTE: If this is set you'll never receive a null value, however
    * typescript doesn't quite get that so the inferred type will still include null
    */
-  defaultValue?: T | (() => T)
+  defaultValue?: D
   transformer?: Transformer<T>
   /**
    * Determines how multiple values in the query string should be handled
@@ -102,7 +109,7 @@ export interface WatchParamOptions<T> {
    * 'first' will take the left-most value
    * 'last' will take the right-most value
    */
-  multiValueBehavior?: MaybeRef<'array' | 'first' | 'last'>
+  multiValueBehavior?: MaybeRef<B>
   /** if true will save and load from local storage (if configured) */
   useLocalStorage?: boolean
   /** if true will use `router.replace` instead of `router.push` */
@@ -518,10 +525,17 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
     // assigning to a default doesn't prevent the type from being inferred
     // this makes it safe to return the raw query back
     T extends syncableTypes = string | null | (string | null)[],
+    B extends MultiValueBehavior = undefined,
+    D extends DefaultValueOption<T> = undefined,
   >(
     name: string,
-    options: WatchParamOptions<T> = {}
+    options: WatchParamOptions<T, B, D> = {}
   ) => {
+    type ReturnShape = B extends 'first' | 'last' ? T : T | T[]
+    type ReturnWithDefault = undefined extends D
+      ? ReturnShape | undefined | null
+      : NonNullable<ReturnShape>
+
     /** The last seen/known value to be returned if cacheonly */
     const cachedValue = ref<T>()
     // Track when the cache is being restored by the watcher, so that we don't
@@ -542,8 +556,8 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
       isRef(options.cacheonly) &&
       (isRef(options.restoreCache) || options.restoreCache)
     ) {
-      watch(options.cacheonly, cacheonly => {
-        if (!toValue(options.restoreCache)) return
+      const unwatch = watch(options.cacheonly, cacheonly => {
+        if (!unref(options.restoreCache)) return
         logger.debug('[%s] cacheonly changed to %s', name, cacheonly)
         if (!cacheonly && cachedValue.value !== route.query[name]) {
           logger.log('[%s] restoring cache', name, cachedValue.value)
@@ -553,6 +567,8 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
           restoringCache = false
         }
       })
+
+      onScopeDispose(unwatch)
     }
 
     /**
@@ -589,13 +605,12 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
      * 3. the storage value if it  exists
      */
     const handleGet = () => {
-      const _get = () => {
+      const _get = (): ReturnWithDefault => {
         if (unref(options.cacheonly)) {
-          logger.debug(
-            `[${name}] cacheonly, returned cache:`,
-            cachedValue.value
-          )
-          return cachedValue.value
+          const cached = cachedValue.value ?? toValue(options.defaultValue)
+
+          logger.debug(`[${name}] cacheonly, returned cache:`, cached)
+          return cached
         }
 
         let tempValue = route.query[name]
@@ -630,9 +645,8 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
           if (transformGet) {
             let value: T | T[]
             if (Array.isArray(selectedValue)) {
-              value = selectedValue.flatMap(v =>
-                transformGet(v)
-              ) as T extends (infer U)[] ? U[] : T
+              const mappedValue = selectedValue.flatMap<T>(v => transformGet(v))
+              value = mappedValue
             } else {
               value = transformGet(selectedValue)
             }
@@ -646,6 +660,8 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
           // type then this will lie.
           return selectedValue as T
         }
+
+        if (options.defaultValue == null) return undefined
 
         return toValue(options.defaultValue)
       }
