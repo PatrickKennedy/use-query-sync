@@ -413,13 +413,14 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
     // Track when the cache is being restored by the watcher, so that we don't
     // debounce the changes which would break up the cache restoration bundle.
     let restoringCache = false
-    let transformGet: TransformerFunction<T> | undefined
+    const noOpTransformer: TransformerFunction<T> = v => v as T
+    let transformGet: TransformerFunction<T> = noOpTransformer
     let transformSet: QueryTransformerFunction | undefined
 
     if (typeof options.transformer === 'function') {
       transformGet = options.transformer
     } else {
-      transformGet = options.transformer?.get
+      transformGet = options.transformer?.get || noOpTransformer
       transformSet = options.transformer?.set
     }
 
@@ -501,41 +502,22 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
         }
 
         if (tempValue) {
-          let selectedValue: QueryValue
-          if (Array.isArray(tempValue)) {
-            switch (unref(options.multiValueBehavior)) {
-              case 'first':
-                selectedValue = tempValue[0]
-                break
-              case 'last':
-                selectedValue = tempValue[tempValue.length - 1]
-                break
-              case 'array':
-              default:
-                selectedValue = tempValue
-                break
-            }
-          } else {
-            selectedValue = tempValue
-          }
-
-          if (transformGet) {
-            if (Array.isArray(selectedValue)) {
-              return selectedValue.flatMap(v =>
-                transformGet(v)
-              ) as InternalReturnType
-            }
-
-            const value = transformGet(selectedValue)
-
-            // logger.debug('[%s] transformed value: ', name, value)
-            return value
-          }
-
           // it's up to the user to pass a transformer if they want something
           // other than a string. If they don't and explicitly set a non-string
           // type then this will lie.
-          return selectedValue as T
+          if (!Array.isArray(tempValue)) return transformGet(tempValue) as T
+
+          switch (unref(options.multiValueBehavior)) {
+            case 'first':
+              return transformGet(tempValue[0])
+            case 'last':
+              return transformGet(tempValue[tempValue.length - 1])
+            case 'array':
+            default:
+              return tempValue.flatMap(v =>
+                transformGet(v)
+              ) as InternalReturnType
+          }
         }
 
         return _getDefaultValue() as InternalReturnType
