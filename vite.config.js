@@ -1,4 +1,6 @@
 // vite.config.js
+import { fileURLToPath } from 'node:url'
+
 import Vue from '@vitejs/plugin-vue'
 import AutoImport from 'unplugin-auto-import/vite'
 import { defineConfig, mergeConfig } from 'vite'
@@ -28,7 +30,7 @@ import { defineConfig, mergeConfig } from 'vite'
 export const baseConfig = defineConfig({
   build: {
     lib: {
-      entry: new URL('./src/index.ts', import.meta.url).href,
+      entry: fileURLToPath(new URL('./src/index.ts', import.meta.url).href),
       name: 'useQuerySync',
       formats: ['es', 'cjs'],
     },
