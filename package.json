@@ -6,29 +6,31 @@
   "license": "Modified MIT",
   "keywords": [],
   "sideEffects": false,
-  "exports": {
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+    "exports": {
     ".": {
-      "import": {
-        "types": "./dist/esm/types/index.d.ts",
-        "default": "./dist/esm/index.js"
-      },
-      "require": {
-        "types": "./dist/cjs/types/index.d.ts",
-        "default": "./dist/cjs/index.js"
-      }
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./useLogger": {
+      "types": "./dist/useLogger.d.ts",
+      "default": "./dist/useLogger.js"
     }
   },
   "files": [
-    "dist/**/*"
+    "dist"
   ],
   "scripts": {
     "build": "vite build",
     "dev": "vite",
     "lint": "eslint --ext .ts,.js,.vue src",
-    "test": "vitest"
+    "test": "vitest",
+    "prepublishOnly": "pnpm build"
   },
   "peerDependencies": {
-    "vue-router": "^4.4.5"
+    "vue-router": ">=4.4.5"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -40,6 +42,7 @@
     "@vue/test-utils": "^2.6.0",
     "@vue/tsconfig": "^0.9.1",
     "@vueuse/core": "^15.1.0",
+    "bunchee": "^7.1.0",
     "enquirer": "^2.4.1",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
@@ -58,6 +61,5 @@
     "vue-router-mock": "^2.0.2",
     "vue-tsc": "^3.4.0",
     "yaml": "^2.9.1"
-  },
-  "type": "module"
+  }
 }
