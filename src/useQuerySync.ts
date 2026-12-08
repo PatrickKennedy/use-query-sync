@@ -1,7 +1,6 @@
 import type { LocationQuery, LocationQueryValue } from 'vue-router'
 
 import { debounce } from './debounce'
-import { useLogger } from './useLogger'
 import {
   getItemInWebStorage,
   removeItemInWebStorage,
@@ -37,6 +36,14 @@ export type LoggerType = (
 
 export const LoggerKey: InjectionKey<LoggerType> =
   Symbol.for('useQuerySyncLogger')
+
+const loggerNoop = () => { }
+const noopCreateLogger: LoggerType = () => ({
+  debug: loggerNoop,
+  log: loggerNoop,
+  warn: loggerNoop,
+  error: loggerNoop,
+})
 
 /**
  * Normalize the transformed values to strings and arrays of strings for
@@ -320,7 +327,7 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
   const bundle = ref<LocationQuery | null>(null)
   const bundleStrategy = ref<bundleStrategies>('push')
 
-  const createLogger = inject(LoggerKey, useLogger)
+  const createLogger = inject(LoggerKey, noopCreateLogger)
 
   const logger = createLogger('qSync', syncOptions.debugName)
   const router = useRouter()
