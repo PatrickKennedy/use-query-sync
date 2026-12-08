@@ -28,18 +28,6 @@ import { defineConfig, mergeConfig } from 'vite'
 // process.env.VITE_DEPLOY_ID = process.env.DEPLOY_ID
 
 export const baseConfig = defineConfig({
-  build: {
-    lib: {
-      entry: fileURLToPath(new URL('./src/index.ts', import.meta.url).href),
-      name: 'useQuerySync',
-      formats: ['es', 'cjs'],
-    },
-    rollupOptions: {
-      // make sure to externalize deps that shouldn't be bundled
-      // into your library
-      external: ['vue', 'vue-router'],
-    },
-  },
   plugins: [
     Vue({ features: { optionsAPI: false } }),
     // Checker({ vueTsc: true }),

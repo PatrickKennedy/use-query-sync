@@ -10,6 +10,7 @@
   "exclude": [
     "**/__tests__/*",
     "**/*.spec.*",
+    "**/*.spec-d.*",
     "./tests/**/*"
   ],
   "compilerOptions": {
