@@ -1,0 +1,103 @@
+# use-query-sync
+
+Reactive URL query parameters in Vue
+
+```bash
+npm install use-query-sync
+```
+
+```ts
+import { useQuerySync } from "use-query-sync"
+
+const { computedQS } = useQuerySync()
+const search = computedQS('q')
+
+search.value = 'Can haz sync query?'
+// URL -> /?q=Can+haz+sync+query?
+
+search.value = undefined
+// URL -> /
+```
+
+## Features
+
+### Multiple values in query
+
+`[multiValueBehavior: 'array'] = 'array' | 'first' | 'last'`
+
+Control behavior when there are multiple instances of a value in the query e.g. `/?page=3&page=0`
+
+```ts
+// Given: '/?multi=1&multi=2&multi=3'
+const all = computedQS('multi') // default: { multivalueBehavior: 'array' }
+const first = computedQS('multi', {
+  multiValueBehavior: 'first'
+})
+const last = computedQS('multi', {
+  multiValueBehavior: 'last'
+})
+
+all.value // ['1', '2', '3']
+first.value // '1'
+last.value // '3'
+```
+
+### Debounce changes
+
+`[debounce: false] = number | boolean`
+
+
+
+```ts
+// Given: /?q=search
+const debounced = computedQS('q', { debounce: 500 })
+
+debounced.value = 'search for'
+// 500ms later -> /?q=search+for
+```
+
+### Default values
+
+`[defaultValue: undefined] = T`
+
+Beyond the obvious effect setting a `defaultValue` helps maintain a clean query string as default values are removed from the bundle before being committed. There are a few ways to use defaults and they mostly have to be paired with a transformer
+
+```ts
+// Given: /?page=2
+const { computedQS } = useQuerySync()
+const page = computedQS('page', {
+  defaultValue: 0,
+  transformer: Number
+})
+```
+
+When the value is set to the default the param is removed from the Query
+
+```ts
+page.value // 2
+page.value = 0
+// Then: -> /
+```
+
+Use the `DefaultSymbol` to reset the value without having to know what it is
+
+```ts
+import { DefaultSymbol } from 'use-query-string'
+
+page.value // 2
+page.value = DefaultSymbol
+page.value // 0
+// Then: -> /
+```
+
+### Value transformations
+
+`[transformer: undefined] = (value: string | string[]) => T | { get?: Transformer, set?: QueryTransformer }`
+
+Because all values in a query string are strings it's often necessary to transform them, usually some form of encoding/decoding step. The resulting type of the value is usually set by the transformer but can be overwritten by passing a type as the first type param of `computedQS<T>` if necessary.
+
+There are several convenience transformers that come packaged in `use-query-string/transformers`.
+
+## License
+
+[Modified MIT](./LICENSE)
