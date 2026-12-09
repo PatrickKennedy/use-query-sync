@@ -1,4 +1,4 @@
-import type { LocationQuery, LocationQueryValue } from 'vue-router'
+import type { LocationQuery } from 'vue-router'
 
 import { debounce } from './debounce'
 import {
@@ -118,148 +118,6 @@ const compareNormalizedValues = <T extends QueryValue>(
 
   return v1 === v2
 }
-
-/**
- * A convenience wrapper to automatically apply the transform function to the
- * parameter actively being transformed
- *
- * @returns a function that can be used in the `set` parameter of a transformer
- *
- * @example
- * applyToQuery(encodeArray)
- *
- * @see {@link compactArray}
- */
-const applyToQuery =
-  <T extends QueryValue>(
-    transformerFn: TransformerFunction<T, true>
-  ): QueryTransformerFunction =>
-  (query, param) => {
-    if (param) query[param.name] = transformerFn(param.value)
-
-    return query
-  }
-
-// #region Transformers
-
-/**
- * A convenience function to ensure a param is wrapped in an array
- * @param value the value to be transformed
- * @returns the value, or the value wrapped in an array
- */
-const guaranteeArray = <T>(value: T | T[]): T[] =>
-  Array.isArray(value) ? value : [value]
-
-/**
- * A convenience function to ensure a param is not wrapped in an array
- * @param value the value to be transformed
- * @returns the value or the first index of the value
- */
-const guaranteeSingle = <T>(value: T | T[]): T =>
-  Array.isArray(value) ? value[0] : value
-
-/**
- * Will convert a string representation of a boolean to a boolean
- * @param value the value to be transformed
- * @returns the value as a boolean
- *
- * @example
- * convertToBoolean('true') // true
- * convertToBoolean('false') // false
- *
- * Also useful for converting arrays of strings to arrays of booleans
- * value => guaranteeArray(value).map(convertToBoolean)
- */
-const convertToBoolean = (value: unknown): boolean => {
-  if (typeof value === 'string')
-    return ['true', 'yes', '1'].includes(value.toLowerCase())
-  return Boolean(value)
-}
-
-/**
- * Decode the URI encoded and CSV string representation of an array
- *
- * @param value the value to be transformed
- * @returns the value as an array
- *
- * @example
- * decodeArray('a,b,c') // ['a', 'b', 'c']
- */
-const decodeArray = (value: LocationQueryValue) => {
-  if (value == null || value === '') return []
-  return value.split(',').map(decodeURIComponent)
-}
-
-/**
- * Encodes an array of values into a CSV string so large arrays can be easily
- * represented in the query string without cluttering it with repeated params
- *
- * @param value the value to be transformed
- * @returns a URI encoded representation of the array
- *
- * @example
- * encodeArray(['a', 'b', 'c']) // 'a,b,c'
- */
-const encodeArray = (value: syncableTypes): string | null => {
-  if (value == null || value === '') return null
-  return guaranteeArray(value)
-    .map(v => encodeURIComponent(String(v)))
-    .join(',')
-}
-
-/**
- * Provides a compact representation of an array in the query string where
- * the values stored in a single param as a CSV string, rather than repeated
- * params with a single value each.
- *
- * @example
- * Without Compact Array:
- * college=CS&college=ENG&college=HIS
- *
- * With Compact Array:
- * college=CS,ENG,HIS
- */
-const compactArray = {
-  get: decodeArray,
-  set: applyToQuery(encodeArray),
-}
-
-/**
- * Transforms a timestamp into an ISO date string
- */
-const decodeDate: TransformerFunction<string | null> = value => {
-  if (value == null || value === '') return null
-  const timestamp = Number(value)
-  return Number.isNaN(timestamp) ? null : new Date(timestamp).toISOString()
-}
-
-/**
- * Transforms a date string into a timestamp
- */
-const encodeDate: TransformerFunction<QueryValue, true> = value => {
-  if (value == null || value === '') return null
-  return guaranteeArray(value).map(v => {
-    const date = new Date(String(v))
-    return Number.isNaN(date.getTime()) ? null : String(date.getTime())
-  })
-}
-
-const compactDate = {
-  get: decodeDate,
-  set: applyToQuery(encodeDate),
-}
-
-export const QuerySyncTransformers = {
-  applyToQuery,
-  guaranteeArray,
-  guaranteeSingle,
-  convertToBoolean,
-  compactArray,
-  encodeDate,
-  compactDate,
-}
-
-// #endregion
 
 /**
  * A functionally unique non-value value that can be assigned to a query ref to
@@ -637,6 +495,5 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
     DefaultSymbol,
     // Effectively make the bundle value readonly
     bundling: computed(() => bundle.value !== null),
-    transformers: QuerySyncTransformers,
   }
 }

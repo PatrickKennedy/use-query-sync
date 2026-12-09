@@ -3,10 +3,8 @@ import { test as baseTest } from 'vitest'
 import { defineComponent } from 'vue'
 import { getRouter } from 'vue-router-mock'
 
-import {
-  QuerySyncTransformers as transformers,
-  useQuerySync,
-} from './useQuerySync'
+import * as transformers from './transformers'
+import { useQuerySync } from './useQuerySync'
 
 const DEBOUNCE_TIME = 300
 
