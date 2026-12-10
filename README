@@ -1,6 +1,6 @@
 # use-query-sync
 
-Reactive URL query parameters in Vue
+Reactive Location query parameters for Vue
 
 ```bash
 npm install use-query-sync
@@ -18,6 +18,14 @@ search.value = 'Can haz sync query?'
 search.value = undefined
 // URL -> /
 ```
+
+## How It Works
+
+`useQuerySync` acts as a scheduler for changes to query string values via a bundling process to ensure all changes during a single Vue tick are committed to the Location (via the Router) together.
+
+The `computedQS` is tied to an instance of the composable and generates a `WritableComputedRef` providing access to specific query string value, perform value serialization, and add changes to the bundle.
+
+By instancing the scheduler it allows components to carry their own query string related state, or different parts of a component sharing related state.
 
 ## Features
 
@@ -46,7 +54,7 @@ last.value // '3'
 
 `[debounce: false] = number | boolean`
 
-
+As the name suggests it delays adding changes to the bundle for the specified duration. If true it uses the default of 750ms.
 
 ```ts
 // Given: /?q=search
@@ -97,6 +105,26 @@ page.value // 0
 Because all values in a query string are strings it's often necessary to transform them, usually some form of encoding/decoding step. The resulting type of the value is usually set by the transformer but can be overwritten by passing a type as the first type param of `computedQS<T>` if necessary.
 
 There are several convenience transformers that come packaged in `use-query-string/transformers`.
+
+### Query transformations
+
+`[transformer: undefined] = { set?: QueryTransformer }`
+
+Immedately before adding a query to the bundle it's passed to the query transformer, allowing for any kind of serialization or modifications to the partial query.
+
+### Readonly Values
+
+`[readonly: false] = boolean`
+
+Prevents changes from being propegated to the query string or cache.
+
+### State Caching
+
+`[cacheoOnly: undefined] = boolean`
+`[restoreCache: undefined] = boolean`
+
+When set all changes are persisted in the computed. If `restoreCache` is enabled that cached value will be restored to the query string when `cacheOnly` is unset.
+
 
 ## License
 
