@@ -7,14 +7,13 @@ import {
   setItemInWebStorage,
 } from './webStorage'
 import type {
+  DecoderFunction,
   DefaultValueOption,
+  EncoderFunction,
   MaybeDefaulted,
   MultiValueBehavior,
-  QueryTransformerFunction,
   QueryValue,
   ReturnShape,
-  syncableTypes,
-  TransformerFunction,
   UseQuerySyncOptions,
   WatchParamOptions,
 } from './types'
@@ -37,7 +36,7 @@ export type LoggerType = (
 export const LoggerKey: InjectionKey<LoggerType> =
   Symbol.for('useQuerySyncLogger')
 
-const loggerNoop = () => { }
+const loggerNoop = () => {}
 const noopCreateLogger: LoggerType = () => ({
   debug: loggerNoop,
   log: loggerNoop,
@@ -60,10 +59,10 @@ const noopCreateLogger: LoggerType = () => ({
  * it causes `undefined` and arrays to be stringified
  * @returns a primitive or primitive array suitable for vue-router
  */
-const normalizeValue = <T extends syncableTypes>(
-  value: T,
-  inArray = false
-): QueryValue => {
+const normalizeValue = (value: unknown, inArray = false): QueryValue => {
+  // strings are what we're normalizing to so we can short circuit the logic
+  if (typeof value === 'string') return value
+
   if (!inArray && Array.isArray(value)) {
     // Downstream in the query string comparison if we expect an array but
     // there's only one item the router will read it as just that one item
@@ -85,7 +84,7 @@ const normalizeValue = <T extends syncableTypes>(
   if (value == null) return null
 
   // this converts all remaining primitives to strings
-  return value.toString()
+  return JSON.stringify(value)
 }
 
 /**
@@ -264,7 +263,7 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
   function computedQS<
     // assigning to a default doesn't prevent the type from being inferred
     // this makes it safe to return the raw query back
-    T extends syncableTypes = string | null | (string | null)[],
+    T = string | null | (string | null)[],
     B extends MultiValueBehavior = undefined,
     D extends DefaultValueOption<T> = undefined,
   >(
@@ -278,15 +277,15 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
     // Track when the cache is being restored by the watcher, so that we don't
     // debounce the changes which would break up the cache restoration bundle.
     let restoringCache = false
-    const noOpTransformer: TransformerFunction<T> = v => v as T
-    let transformGet: TransformerFunction<T> = noOpTransformer
-    let transformSet: QueryTransformerFunction | undefined
+    const noOpTransformer: DecoderFunction<T> = v => v as T
+    let transformGet: DecoderFunction<T> = noOpTransformer
+    let transformSet: EncoderFunction<T> = normalizeValue
 
     if (typeof options.transformer === 'function') {
       transformGet = options.transformer
     } else {
-      transformGet = options.transformer?.get || noOpTransformer
-      transformSet = options.transformer?.set
+      transformGet = options.transformer?.get ?? noOpTransformer
+      transformSet = options.transformer?.set ?? normalizeValue
     }
 
     // watch for changes to the cacheonly status
@@ -319,8 +318,8 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
       }
       // provide a chance to modify the query before it's committed
       // ex. resetting the page when the limit changes
-      const nextQuery = transformSet
-        ? transformSet(normalQuery, currentParam, restoringCache)
+      const nextQuery = options.queryTransformer
+        ? options.queryTransformer(normalQuery, currentParam, restoringCache)
         : normalQuery
 
       logger.debug('partial query', nextQuery)
@@ -370,7 +369,7 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
           // it's up to the user to pass a transformer if they want something
           // other than a string. If they don't and explicitly set a non-string
           // type then this will lie.
-          if (!Array.isArray(tempValue)) return transformGet(tempValue) as T
+          if (!Array.isArray(tempValue)) return transformGet(tempValue)
 
           switch (unref(options.multiValueBehavior)) {
             case 'first':
@@ -421,8 +420,11 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
       }
 
       // Check to see if the new value is the same as the current value
-      const normalizedDefault = normalizeValue(toValue(options.defaultValue))
-      const normalizedValue = normalizeValue(newValue)
+      // Casting the default to T is safe as the D type exists for manipulating
+      // the return type to strip null if it's set but otherwise matches T
+      const normalizedDefault = transformSet(toValue(options.defaultValue) as T)
+      const normalizedValue = transformSet(newValue)
+
       if (
         compareNormalizedValues(
           normalizedValue,
@@ -486,7 +488,7 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
 
     return handler as WritableComputedRef<
       MaybeDefaulted<ReturnShape<T, B>, D>,
-      T | symbol
+      T
     >
   }
 

@@ -1,4 +1,4 @@
-import type { syncableTypes } from './types'
+import type { StorableTypes } from './types'
 
 // TODO: Add a type generic for this to provide a type for the `state` that gets stored
 export interface WebStorageConfig {
@@ -6,7 +6,7 @@ export interface WebStorageConfig {
   store: Storage
 }
 
-export type WebStorageValue<T extends syncableTypes> = Record<string, T>
+export type WebStorageValue<T extends StorableTypes> = Record<string, T>
 
 /**
  * A helper function for storing states in the browser's local or session storage.
@@ -15,7 +15,7 @@ export type WebStorageValue<T extends syncableTypes> = Record<string, T>
  * @param merge set this to `true` to merge new value properties with already
  * existing value properties, otherwise the existing value will be overwrited
  */
-export function setItemInWebStorage<T extends syncableTypes>(
+export function setItemInWebStorage<T extends StorableTypes>(
   state: WebStorageValue<T>,
   storageConfig: WebStorageConfig,
   merge = false
@@ -40,7 +40,7 @@ export function removeItemInWebStorage(storageConfig: WebStorageConfig) {
  * A helper function for retrieving a state value from the browser's local or session storage.
  * @param storageConfig
  */
-export function getItemInWebStorage<T extends syncableTypes>(
+export function getItemInWebStorage<T extends StorableTypes>(
   storageConfig: WebStorageConfig,
   defaultValue: WebStorageValue<T> = {} as WebStorageValue<T>
 ) {

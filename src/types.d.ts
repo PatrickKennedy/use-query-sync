@@ -8,10 +8,10 @@ import type { WebStorageConfig } from './webStorage'
  */
 export type QueryValue = LocationQueryValue | LocationQueryValue[]
 
-export type AnyPrimitive = string | number | boolean | null | undefined | symbol
+export type AnyPrimitive = string | number | boolean | null | undefined
 
 // For simplicity, limit the possible types to primitives and arrays of primitives.
-export type syncableTypes = AnyPrimitive | AnyPrimitive[]
+export type StorableTypes = AnyPrimitive | AnyPrimitive[]
 
 export interface UseQuerySyncOptions {
   /** The storage method to use for persisting the query string values */
@@ -39,9 +39,12 @@ export interface UseQuerySyncOptions {
  * A function to transform a value before it's loaded from the query string.
  * Array values will be mapped to this function so the value is always a single
  */
-export type TransformerFunction<T, AcceptArray = false> = (
-  value: AcceptArray extends true ? QueryValue : LocationQueryValue
-) => T
+export type DecoderFunction<T> = (value: LocationQueryValue) => T
+
+/**
+ * A function to transform a value before it's assigned to the query string.
+ */
+export type EncoderFunction<T> = (value: T) => QueryValue
 
 /**
  * A function to transform a value before it's saved to the query string
@@ -66,10 +69,10 @@ export type QueryTransformerFunction = (
  * - `set` to transform values before they're saved to the query string.
  */
 export type Transformer<T> =
-  | TransformerFunction<T>
+  | DecoderFunction<T>
   | {
-      get?: TransformerFunction<T>
-      set?: QueryTransformerFunction
+      get?: DecoderFunction<T>
+      set?: EncoderFunction<T>
     }
 
 export type MultiValueBehavior = undefined | 'array' | 'first' | 'last'
@@ -104,12 +107,25 @@ export interface WatchParamOptions<
 > {
   /**
    * a value to use if the query is empty
-   *
-   * TYPE NOTE: If this is set you'll never receive a null value, however
-   * typescript doesn't quite get that so the inferred type will still include null
    */
   defaultValue?: D
+  /**
+   * Provides a way of (de)serializing values as they're read from the query or
+   * assigned back (including being persisted in storage).
+   *
+   * @see transformers.ts for examples
+   */
   transformer?: Transformer<T>
+  /**
+   * A function that can be used to transform the query fragment before it's
+   * added to the bundle.
+   *
+   * @example
+   * const search = computedQS('q', {
+   *  queryTransformer: query => ({ ...query, page: null })
+   * })
+   */
+  queryTransformer?: QueryTransformerFunction
   /**
    * Determines how multiple values in the query string should be handled
    * 'array' will map the transformer function over all values
@@ -122,7 +138,7 @@ export interface WatchParamOptions<
   /** if true will use `router.replace` instead of `router.push` */
   replaceRoute?: boolean
   /**
-   * if true will delay committing the value to the url.
+   * if true will delay committing the value to the url by 750ms.
    * if a number is provided it will be used as the delay in ms
    */
   debounce?: boolean | number

@@ -1,10 +1,8 @@
 import { describe, expect, expectTypeOf, test } from 'vitest'
 import type { WritableComputedRef } from 'vue'
 
-import {
-  QuerySyncTransformers as transformers,
-  useQuerySync,
-} from './useQuerySync'
+import * as transformers from './transformers'
+import { useQuerySync } from './useQuerySync'
 
 describe('useQuerySync', () => {
   describe('undefined narrowed by defaultValue', () => {
@@ -59,19 +57,31 @@ describe('useQuerySync', () => {
       >()
     })
 
-    // eslint-disable-next-line vitest/no-commented-out-tests
-    // test.todo('inline transformers', () => {
-    //   expect.hasAssertions()
+    test('object transformers', () => {
+      expect.hasAssertions()
 
-    //   const { computedQS } = useQuerySync()
-    //   const inlineTransformerQS = computedQS('inline', {
-    //     transformer: v => new Date(v ?? ''),
-    //   })
+      const { computedQS } = useQuerySync()
+      const compactDateQS = computedQS('compact', {
+        transformer: transformers.compactDate,
+      })
 
-    //   expectTypeOf(inlineTransformerQS).toEqualTypeOf<
-    //     WritableComputedRef<Date | Date[] | undefined | null>
-    //   >()
-    // })
+      expectTypeOf(compactDateQS).toEqualTypeOf<
+        WritableComputedRef<Date | undefined | null | (Date | null)[]>
+      >()
+    })
+
+    test('inline transformers', () => {
+      expect.hasAssertions()
+
+      const { computedQS } = useQuerySync()
+      const inlineTransformerQS = computedQS('inline', {
+        transformer: v => new Date(v ?? ''),
+      })
+
+      expectTypeOf(inlineTransformerQS).toEqualTypeOf<
+        WritableComputedRef<Date | Date[] | undefined | null>
+      >()
+    })
   })
 
   describe('array type narrowed by multiValueBehavior', () => {

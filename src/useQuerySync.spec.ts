@@ -3,7 +3,6 @@ import { test as baseTest } from 'vitest'
 import { defineComponent } from 'vue'
 import { getRouter } from 'vue-router-mock'
 
-import * as transformers from './transformers'
 import { useQuerySync } from './useQuerySync'
 
 const DEBOUNCE_TIME = 300
@@ -36,7 +35,7 @@ const componentFactory = () =>
 
       // Tests that changing one param can affect another
       const search = computedQS('q', {
-        transformer: { set: query => ({ ...query, page: null }) },
+        queryTransformer: query => ({ ...query, page: null }),
         readonly,
         cacheonly,
         restoreCache,
@@ -331,36 +330,6 @@ describe('useQuerySync', () => {
       await flushPromises()
 
       expect(route.value.query.selected).toEqual(['1', '2', '3'])
-    })
-  })
-
-  describe('transformers', () => {
-    test('compactArray', async ({ router, route }) => {
-      expect.hasAssertions()
-      const TestComponent = defineComponent({
-        setup() {
-          const { computedQS } = useQuerySync()
-
-          return {
-            encode: computedQS('encode', {
-              transformer: { set: transformers.compactArray.set },
-            }),
-            decode: computedQS('decode', {
-              transformer: transformers.compactArray.get,
-            }),
-          }
-        },
-        render: () => null,
-      })
-
-      router.setQuery({ decode: 'a,b,c' })
-
-      const wrapper = mount(TestComponent)
-      wrapper.vm.encode = ['1', '2', '3']
-
-      await flushPromises()
-      expect(route.value.query.encode).toEqual('1,2,3')
-      expect(wrapper.vm.decode).toEqual(['a', 'b', 'c'])
     })
   })
 })

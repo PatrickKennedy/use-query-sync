@@ -1,27 +1,10 @@
-import type { LocationQueryValue } from "vue-router"
+import type { LocationQueryValue } from 'vue-router'
 
-import type { QueryTransformerFunction, QueryValue, syncableTypes, TransformerFunction } from "./types"
-
-/**
- * A convenience wrapper to automatically apply the transform function to the
- * parameter actively being transformed
- *
- * @returns a function that can be used in the `set` parameter of a transformer
- *
- * @example
- * applyToQuery(encodeArray)
- *
- * @see {@link compactArray}
- */
-export const applyToQuery =
-  <T extends QueryValue>(
-    transformerFn: TransformerFunction<T, true>
-  ): QueryTransformerFunction =>
-  (query, param) => {
-    if (param) query[param.name] = transformerFn(param.value)
-
-    return query
-  }
+import type {
+  DecoderFunction,
+  EncoderFunction,
+  StorableTypes,
+} from './types'
 
 /**
  * A convenience function to ensure a param is wrapped in an array
@@ -73,7 +56,7 @@ export const decodeArray = (value: LocationQueryValue) => {
  * @example
  * encodeArray(['a', 'b', 'c']) // 'a,b,c'
  */
-export const encodeArray = (value: syncableTypes): string | null => {
+export const encodeArray = (value: StorableTypes): string | null => {
   if (value == null || value === '') return null
   return guaranteeArray(value)
     .map(v => encodeURIComponent(String(v)))
@@ -94,13 +77,13 @@ export const encodeArray = (value: syncableTypes): string | null => {
  */
 export const compactArray = {
   get: decodeArray,
-  set: applyToQuery(encodeArray),
+  set: encodeArray,
 }
 
 /**
  * Transforms a timestamp into an ISO date string
  */
-export const decodeDate: TransformerFunction<string | null> = value => {
+export const decodeTimestamp: DecoderFunction<string | null> = value => {
   if (value == null || value === '') return null
   const timestamp = Number(value)
   return Number.isNaN(timestamp) ? null : new Date(timestamp).toISOString()
@@ -109,7 +92,7 @@ export const decodeDate: TransformerFunction<string | null> = value => {
 /**
  * Transforms a date string into a timestamp
  */
-export const encodeDate: TransformerFunction<QueryValue, true> = value => {
+export const encodeISODate: EncoderFunction<string | number | null> = value => {
   if (value == null || value === '') return null
   return guaranteeArray(value).map(v => {
     const date = new Date(String(v))
@@ -117,7 +100,32 @@ export const encodeDate: TransformerFunction<QueryValue, true> = value => {
   })
 }
 
+export const compactISO = {
+  get: decodeTimestamp,
+  set: encodeISODate,
+}
+
+/**
+ * Transforms a timestamp into a Date object
+ */
+export const decodeDate: DecoderFunction<Date | null> = value => {
+  if (value == null || value === '') return null
+  const timestamp = Number(value)
+  return Number.isNaN(timestamp) ? null : new Date(timestamp)
+}
+
+/**
+ * Transforms a Date or date string into a timestamp
+ */
+export const encodeDate: EncoderFunction<Date | string | null> = value => {
+  if (value == null) return null
+  return guaranteeArray(value).map(v => {
+    const date = v instanceof Date ? v : new Date(String(v))
+    return Number.isNaN(date.getTime()) ? null : String(date.getTime())
+  })
+}
+
 export const compactDate = {
   get: decodeDate,
-  set: applyToQuery(encodeDate),
+  set: encodeDate,
 }
