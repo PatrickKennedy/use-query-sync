@@ -291,6 +291,8 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
       transformSet = options.transformer?.set ?? normalizeValue
     }
 
+    _initializeRouteFromStorage()
+
     // watch for changes to the cacheonly status
     if (
       isRef(options.cacheonly) &&
@@ -312,9 +314,31 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
     }
 
     /**
+     * Updates the route with storage values if necessary
+     */
+    function _initializeRouteFromStorage() {
+      if (!syncOptions.storageConfig) return
+
+      logger.group?.('initializing value from storage')
+      const storedValue = getItemInWebStorage<QueryValue>(
+        syncOptions.storageConfig
+      )?.[name]
+
+      if (!storedValue) return logger.debug('[%s] no stored value', name)
+
+      if (compareNormalizedValues(storedValue, route.query[name])) {
+        logger.debug('[%s] stored value matches route (%s)', name, storedValue)
+        return
+      }
+
+      logger.log('[%s] restoring stored value', name)
+      _applyQueryChange({ [name]: storedValue })
+    }
+
+    /**
      * Handles adding the query to the bundle
      */
-    const _applyQueryChange = (normalQuery: LocationQuery) => {
+    function _applyQueryChange(normalQuery: LocationQuery) {
       const currentParam = {
         name,
         value: normalQuery[name],
@@ -336,7 +360,6 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
             : 'push'
       addToBundle(nextQuery, routeStrategy)
     }
-
     /**
      * Processes value requests for the synced value
      * It will return:
@@ -358,30 +381,22 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
           return cached as InternalReturnType
         }
 
-        let tempValue = route.query[name]
+        const routeValue = route.query[name]
 
-        if (!tempValue) {
-          if (syncOptions.storageConfig) {
-            tempValue = getItemInWebStorage<QueryValue>(
-              syncOptions.storageConfig
-            )?.[name]
-          }
-        }
-
-        if (tempValue) {
+        if (routeValue) {
           // it's up to the user to pass a transformer if they want something
           // other than a string. If they don't and explicitly set a non-string
           // type then this will lie.
-          if (!Array.isArray(tempValue)) return transformGet(tempValue)
+          if (!Array.isArray(routeValue)) return transformGet(routeValue)
 
           switch (unref(options.multiValueBehavior)) {
             case 'first':
-              return transformGet(tempValue[0])
+              return transformGet(routeValue[0])
             case 'last':
-              return transformGet(tempValue[tempValue.length - 1])
+              return transformGet(routeValue[routeValue.length - 1])
             case 'array':
             default:
-              return tempValue.flatMap(v =>
+              return routeValue.flatMap(v =>
                 transformGet(v)
               ) as InternalReturnType
           }
@@ -458,6 +473,7 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
 
       // If the value is the same as the default, remove it from the query and storage
       if (compareNormalizedValues(normalizedValue, normalizedDefault)) {
+        console.log('no change')
         logger.debug(
           '[%s] matches default, removing from query and storage',
           name
@@ -467,6 +483,7 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
 
         normalQuery = { [name]: null }
       } else {
+        console.log('change')
         if (syncOptions.storageConfig) {
           setItemInWebStorage<QueryValue>(
             { [name]: normalizedValue },

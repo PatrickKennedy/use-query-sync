@@ -224,6 +224,7 @@ describe('useQuerySync', () => {
       wrapper.vm.resetPage()
       await flushPromises()
 
+      expect(wrapper.vm.page).toBe(0)
       expect(route.value.query.page).toBeUndefined()
     })
 
@@ -316,6 +317,90 @@ describe('useQuerySync', () => {
       await flushPromises()
 
       expect(route.value.query.selected).toEqual(['1', '2', '3'])
+    })
+  })
+
+  describe('webStorage', () => {
+    const STORAGE_KEY = 'qs-test'
+
+    const createComponent = () =>
+      defineComponent({
+        setup() {
+          const { computedQS } = useQuerySync({
+            storageConfig: {
+              key: STORAGE_KEY,
+              store: localStorage,
+            },
+          })
+
+          const search = computedQS('q', {
+            defaultValue: 'default',
+          })
+          const resetSearch = () => {
+            search.value = DefaultSymbol
+          }
+
+          return {
+            search,
+            resetSearch,
+          }
+        },
+        render: () => null,
+      })
+
+    beforeEach(() => {
+      // This doesn't appear to be necessary, but better safe than sorry
+      localStorage.clear()
+    })
+
+    it('saves changes to the configured storage', async () => {
+      const wrapper = mount(createComponent())
+
+      expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual(null)
+
+      wrapper.vm.search = 'search'
+
+      await flushPromises()
+      expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual({
+        q: 'search',
+      })
+    })
+
+    it('loads values from the configured storage', async ({ route }) => {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ q: 'search' }))
+
+      const wrapper = mount(createComponent())
+
+      await flushPromises()
+      expect(route.value.query.q).toBe('search')
+      expect(wrapper.vm.search).toEqual('search')
+    })
+
+    it('skips bundling if the storage and route match on initialization', async ({ router }) => {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ q: 'search' }))
+      router.setQuery({ q: 'search' })
+
+      mount(createComponent())
+
+      await flushPromises()
+      expect(router.push).not.toHaveBeenCalled()
+    })
+
+    it('removes values from the configured storage when the default is set', async ({
+      route,
+    }) => {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ q: 'search' }))
+
+      const wrapper = mount(createComponent())
+      await flushPromises()
+
+      expect(wrapper.vm.search).toEqual('search')
+      wrapper.vm.resetSearch()
+
+      await flushPromises()
+      expect(route.value.query.q).toBeUndefined()
+      expect(wrapper.vm.search).toEqual('default')
+      expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual(null)
     })
   })
 })
