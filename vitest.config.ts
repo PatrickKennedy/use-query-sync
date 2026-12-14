@@ -18,6 +18,9 @@ export default mergeConfig(
       environment: 'jsdom',
       globals: true,
       setupFiles: ['./tests/router-mock-setup.ts', './tests/setup.ts'],
+      expect: {
+        requireAssertions: true,
+      },
     },
   })
 )

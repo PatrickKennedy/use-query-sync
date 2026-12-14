@@ -104,7 +104,6 @@ export default defineConfig([
       'vitest/consistent-vitest-vi': ['error', { fn: 'vi' }],
       'vitest/no-focused-tests': 'error',
       'vitest/prefer-called-once': 'warn',
-      'vitest/prefer-expect-assertions': 'warn',
 
       // Disabling for the moment as sub functions like 'it.for()' will trigger the rule
       'vitest/no-standalone-expect': 'off',

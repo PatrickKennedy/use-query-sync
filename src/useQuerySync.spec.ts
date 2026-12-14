@@ -88,7 +88,6 @@ const it = test
 
 describe('useQuerySync', () => {
   it('should set query string values', async ({ router, component }) => {
-    expect.hasAssertions()
     const wrapper = mount(component)
 
     expect(wrapper.vm.page).toBe(0)
@@ -105,7 +104,6 @@ describe('useQuerySync', () => {
     router,
     component,
   }) => {
-    expect.hasAssertions()
     router.setQuery({ q: 'search string', page: 2 })
     const wrapper = mount(component)
 
@@ -119,7 +117,6 @@ describe('useQuerySync', () => {
     router,
     component,
   }) => {
-    expect.hasAssertions()
     router.setQuery({ selected: ['1', '2', '3'] })
 
     const wrapper = mount(component)
@@ -133,7 +130,6 @@ describe('useQuerySync', () => {
     route,
     component,
   }) => {
-    expect.hasAssertions()
     router.setQuery({ selected: ['1', '2', '3'] })
 
     const wrapper = mount(component)
@@ -148,7 +144,6 @@ describe('useQuerySync', () => {
     router,
     component,
   }) => {
-    expect.hasAssertions()
     router.setQuery({ page: 3 })
 
     const wrapper = mount(component)
@@ -163,7 +158,6 @@ describe('useQuerySync', () => {
     route,
     component,
   }) => {
-    expect.hasAssertions()
     vi.useFakeTimers()
 
     const wrapper = mount(component)
@@ -191,7 +185,6 @@ describe('useQuerySync', () => {
     ] as const)(
       'multiValueBehavior `%s` returns `%o`',
       async ([behavior, expected], { router, component }) => {
-        expect.hasAssertions()
         router.setQuery({ multiValue: ['1', '2', '3'] })
 
         const wrapper = mount(component)
@@ -209,7 +202,6 @@ describe('useQuerySync', () => {
       route,
       component,
     }) => {
-      expect.hasAssertions()
       router.setQuery({ page: 3 })
 
       const wrapper = mount(component)
@@ -226,7 +218,6 @@ describe('useQuerySync', () => {
       route,
       component,
     }) => {
-      expect.hasAssertions()
       router.setQuery({ page: 3 })
 
       const wrapper = mount(component)
@@ -261,7 +252,6 @@ describe('useQuerySync', () => {
       route,
       component,
     }) => {
-      expect.hasAssertions()
       router.setQuery({ selected: ['1', '2', '3'] })
 
       const wrapper = mount(component)
@@ -277,7 +267,6 @@ describe('useQuerySync', () => {
       route,
       component,
     }) => {
-      expect.hasAssertions()
       router.setQuery({ selected: ['1', '2', '3'] })
 
       const wrapper = mount(component)
@@ -293,7 +282,6 @@ describe('useQuerySync', () => {
       route,
       component,
     }) => {
-      expect.hasAssertions()
       router.setQuery({ selected: ['1', '2', '3'] })
 
       const wrapper = mount(component)
@@ -315,7 +303,6 @@ describe('useQuerySync', () => {
       route,
       component,
     }) => {
-      expect.hasAssertions()
       router.setQuery({ selected: ['1', '2', '3'] })
 
       const wrapper = mount(component)
