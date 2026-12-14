@@ -3,7 +3,7 @@ import { test as baseTest } from 'vitest'
 import { defineComponent } from 'vue'
 import { getRouter } from 'vue-router-mock'
 
-import { useQuerySync } from './useQuerySync'
+import { DefaultSymbol, useQuerySync } from './useQuerySync'
 
 const DEBOUNCE_TIME = 300
 
@@ -11,7 +11,7 @@ const DEBOUNCE_TIME = 300
 const componentFactory = () =>
   defineComponent({
     setup() {
-      const { computedQS, DefaultSymbol } = useQuerySync()
+      const { computedQS } = useQuerySync()
       const multiValueBehavior = ref<'array' | 'first' | 'last'>('array')
       const readonly = ref(false)
       const cacheonly = ref(false)
@@ -62,7 +62,6 @@ const componentFactory = () =>
       }
 
       return {
-        DefaultSymbol,
         multiValueBehavior,
         readonly,
         cacheonly,

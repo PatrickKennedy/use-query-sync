@@ -269,7 +269,10 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
   >(
     name: string,
     options: WatchParamOptions<T, B, D> = {}
-  ): WritableComputedRef<MaybeDefaulted<ReturnShape<T, B>, D>, T | symbol> {
+  ): WritableComputedRef<
+    MaybeDefaulted<ReturnShape<T, B>, D>,
+    T | typeof DefaultSymbol
+  > {
     type InternalReturnType = MaybeDefaulted<ReturnShape<T, B>, D>
 
     /** The last seen/known value to be returned if cacheonly */
