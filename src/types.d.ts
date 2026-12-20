@@ -133,8 +133,6 @@ export interface WatchParamOptions<
    * 'last' will take the right-most value
    */
   multiValueBehavior?: MaybeRef<B>
-  /** if true will save and load from local storage (if configured) */
-  useLocalStorage?: boolean
   /** if true will use `router.replace` instead of `router.push` */
   replaceRoute?: boolean
   /**
@@ -179,9 +177,4 @@ export interface WatchParamOptions<
    * })
    */
   cacheonly?: MaybeRef<boolean>
-  /**
-   * if true when the param is renabled replace the query param with the cache.
-   * no effect if cacheonly is not passed.
-   */
-  restoreCache?: MaybeRef<boolean>
 }

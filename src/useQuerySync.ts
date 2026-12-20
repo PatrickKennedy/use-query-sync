@@ -257,12 +257,8 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
     _initializeRouteFromStorage()
 
     // watch for changes to the cacheonly status
-    if (
-      isRef(options.cacheonly) &&
-      (isRef(options.restoreCache) || options.restoreCache)
-    ) {
+    if (isRef(options.cacheonly)) {
       const unwatch = watch(options.cacheonly, cacheonly => {
-        if (!unref(options.restoreCache)) return
         logger.debug('[%s] cacheonly changed to %s', name, cacheonly)
         if (!cacheonly && cachedValue.value !== route.query[name]) {
           logger.log('[%s] restoring cache', name, cachedValue.value)
@@ -463,10 +459,7 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
       set: restoringCache ? handleSet : debouncedSet,
     })
 
-    return handler as WritableComputedRef<
-      MaybeDefaulted<ReturnShape<T, B>, D>,
-      T
-    >
+    return handler
   }
 
   return {

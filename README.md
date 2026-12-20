@@ -27,30 +27,7 @@ The `computedQS` is tied to an instance of the composable and generates a `Writa
 
 By instancing the scheduler it allows components to carry their own query string related state, or different parts of a component sharing related state.
 
-
-
 ## Features
-
-### Multiple values in query
-
-`[multiValueBehavior: 'array'] = 'array' | 'first' | 'last'`
-
-Control behavior when there are multiple instances of a value in the query e.g. `/?page=3&page=0`
-
-```ts
-// Given: '/?multi=1&multi=2&multi=3'
-const all = computedQS('multi') // default: { multivalueBehavior: 'array' }
-const first = computedQS('multi', {
-  multiValueBehavior: 'first'
-})
-const last = computedQS('multi', {
-  multiValueBehavior: 'last'
-})
-
-all.value // ['1', '2', '3']
-first.value // '1'
-last.value // '3'
-```
 
 ### Debounce changes
 
@@ -62,6 +39,8 @@ As the name suggests it delays adding changes to the bundle for the specified du
 // Given: /?q=search
 const debounced = computedQS('q', { debounce: 500 })
 
+debounced.value = 'search f'
+debounced.value = 'search fo'
 debounced.value = 'search for'
 // 500ms later -> /?q=search+for
 ```
@@ -117,6 +96,27 @@ Immedately before adding a query to the bundle it's passed to the query transfor
 
 Immediately before passing the query to the router it's passed to the final query transformer, again allowing for any additional modifications, this time to the complete query object.
 
+### Multiple values in query
+
+`[multiValueBehavior: 'array'] = 'array' | 'first' | 'last'`
+
+Control behavior when there are multiple instances of a value in the query e.g. `/?page=3&page=0`
+
+```ts
+// Given: '/?multi=1&multi=2&multi=3'
+const all = computedQS('multi') // default: { multivalueBehavior: 'array' }
+const first = computedQS('multi', {
+  multiValueBehavior: 'first'
+})
+const last = computedQS('multi', {
+  multiValueBehavior: 'last'
+})
+
+all.value // ['1', '2', '3']
+first.value // '1'
+last.value // '3'
+```
+
 ### Readonly Values
 
 `[readonly: false] = boolean`
@@ -125,10 +125,27 @@ Prevents changes from being propegated to the query string or cache.
 
 ### State Caching
 
-`[cacheoOnly: undefined] = boolean`
-`[restoreCache: undefined] = boolean`
+`[cacheonly: undefined] = boolean`
 
-When set all changes are persisted in the computed. If `restoreCache` is enabled that cached value will be restored to the query string when `cacheOnly` is unset.
+When set all changes are persisted in the computed. When `cacheonly` is unset that cached value will be restored to the query string.
+
+This is particularly helpful for maintaining the state of tabs that use the same components
+
+```ts
+// TabComponent.ts
+const props = defineProps<{ active: boolean }>()
+const page = computedQS('page', { defaultValue: 0, cacheonly: !props.active })
+```
+
+```pug
+// Tabs.vue
+tabs
+  nav
+    button(@click="tab = 1" :active="tab === 1")
+    button(@click="tab = 2" :active="tab === 2")
+  tab-component(:active="tab === 1")
+  tab-component(:active="tab === 2")
+```
 
 ### StorageAPI Support
 

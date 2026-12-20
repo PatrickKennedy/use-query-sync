@@ -15,14 +15,12 @@ const componentFactory = () =>
       const multiValueBehavior = ref<'array' | 'first' | 'last'>('array')
       const readonly = ref(false)
       const cacheonly = ref(false)
-      const restoreCache = ref(false)
 
       // Tests debounce handling
       const debouncedParam = computedQS('debounced', {
         debounce: DEBOUNCE_TIME,
         readonly,
         cacheonly,
-        restoreCache,
       })
 
       // Tests behavior when there are multiple instances of a param in the query string
@@ -30,7 +28,6 @@ const componentFactory = () =>
         multiValueBehavior,
         readonly,
         cacheonly,
-        restoreCache,
       })
 
       // Tests that changing one param can affect another
@@ -38,7 +35,6 @@ const componentFactory = () =>
         queryTransformer: query => ({ ...query, page: undefined }),
         readonly,
         cacheonly,
-        restoreCache,
       })
 
       // Tests array handling
@@ -46,7 +42,6 @@ const componentFactory = () =>
         transformer: Number,
         readonly,
         cacheonly,
-        restoreCache,
       })
 
       // Tests default value handling
@@ -55,7 +50,6 @@ const componentFactory = () =>
         transformer: Number,
         readonly,
         cacheonly,
-        restoreCache,
       })
 
       // Assigning to `wrapper.vm.page` is treated as a type error
@@ -67,7 +61,6 @@ const componentFactory = () =>
         multiValueBehavior,
         readonly,
         cacheonly,
-        restoreCache,
         debouncedParam,
         multiValue,
         search,
@@ -98,6 +91,23 @@ describe('useQuerySync', () => {
     expect(wrapper.vm.page).toBe(3)
     expect(router.push).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ query: { page: '3' } })
+    )
+  })
+
+  it('should only push once regardless of change count', async ({
+    router,
+    component,
+  }) => {
+    const wrapper = mount(component)
+
+    expect(wrapper.vm.page).toBe(0)
+    wrapper.vm.selected = 2
+    wrapper.vm.page = 3
+
+    await flushPromises()
+    expect(wrapper.vm.page).toBe(3)
+    expect(router.push).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ query: { selected: '2', page: '3' } })
     )
   })
 
@@ -257,7 +267,7 @@ describe('useQuerySync', () => {
   })
 
   describe('cacheonly', () => {
-    it('should not update the query string when the value is cacheonly', async ({
+    it('should not update the query string when cacheonly is true', async ({
       router,
       route,
       component,
@@ -272,7 +282,7 @@ describe('useQuerySync', () => {
       expect(route.value.query.selected).toEqual(['1', '2', '3'])
     })
 
-    it('should set and return the cached value when the value is cacheonly', async ({
+    it('should set and return the cached value when cacheonly is true', async ({
       router,
       route,
       component,
@@ -284,10 +294,11 @@ describe('useQuerySync', () => {
       wrapper.vm.selected = [1, 2]
       await flushPromises()
 
+      expect(wrapper.vm.selected).toEqual([1, 2])
       expect(route.value.query.selected).toEqual(['1', '2', '3'])
     })
 
-    it('should update the query string when the value is enabled and restoreCache is true', async ({
+    it('should update the query string with the cached values when cacheonly is toggled false', async ({
       router,
       route,
       component,
@@ -296,7 +307,6 @@ describe('useQuerySync', () => {
 
       const wrapper = mount(component)
       wrapper.vm.cacheonly = true
-      wrapper.vm.restoreCache = true
       wrapper.vm.selected = [1, 2]
 
       await flushPromises()
@@ -308,7 +318,7 @@ describe('useQuerySync', () => {
       expect(route.value.query.selected).toEqual(['1', '2'])
     })
 
-    it('should not update the query string when the value is enabled and restoreCache is false', async ({
+    it('should not update the query string when cacheonly is toggled and readonly is true', async ({
       router,
       route,
       component,
@@ -317,7 +327,7 @@ describe('useQuerySync', () => {
 
       const wrapper = mount(component)
       wrapper.vm.cacheonly = true
-      wrapper.vm.restoreCache = false
+      wrapper.vm.readonly = true
       wrapper.vm.selected = [1, 2]
 
       await flushPromises()
