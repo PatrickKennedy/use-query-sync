@@ -3,7 +3,7 @@ import { test as baseTest } from 'vitest'
 import { defineComponent } from 'vue'
 import { getRouter } from 'vue-router-mock'
 
-import { DefaultSymbol, useQuerySync } from './useQuerySync'
+import { useQuerySync } from './useQuerySync'
 
 const DEBOUNCE_TIME = 300
 
@@ -35,7 +35,7 @@ const componentFactory = () =>
 
       // Tests that changing one param can affect another
       const search = computedQS('q', {
-        queryTransformer: query => ({ ...query, page: null }),
+        queryTransformer: query => ({ ...query, page: undefined }),
         readonly,
         cacheonly,
         restoreCache,
@@ -57,8 +57,10 @@ const componentFactory = () =>
         cacheonly,
         restoreCache,
       })
+
+      // Assigning to `wrapper.vm.page` is treated as a type error
       const resetPage = () => {
-        page.value = DefaultSymbol
+        page.value = undefined
       }
 
       return {
@@ -176,6 +178,14 @@ describe('useQuerySync', () => {
     expect(route.value.query.debounced).toBe('second')
   })
 
+  it('should retain any empty values', async ({ route, component }) => {
+    const wrapper = mount(component)
+    wrapper.vm.multiValue = [null, '']
+
+    await flushPromises()
+    expect(route.value.fullPath).toEqual('/?multiValue&multiValue=')
+  })
+
   describe('multiValueBehavior', () => {
     test.for([
       ['array', ['1', '2', '3']],
@@ -228,7 +238,7 @@ describe('useQuerySync', () => {
       expect(route.value.query.page).toBeUndefined()
     })
 
-    it('should reset to the default value when the param is set to null by a transformer', async ({
+    it('should reset to the default value when the param is set to undefined by a transformer', async ({
       router,
       route,
       component,
@@ -337,7 +347,7 @@ describe('useQuerySync', () => {
             defaultValue: 'default',
           })
           const resetSearch = () => {
-            search.value = DefaultSymbol
+            search.value = undefined
           }
 
           return {
@@ -376,7 +386,9 @@ describe('useQuerySync', () => {
       expect(wrapper.vm.search).toEqual('search')
     })
 
-    it('skips bundling if the storage and route match on initialization', async ({ router }) => {
+    it('skips bundling if the storage and route match on initialization', async ({
+      router,
+    }) => {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ q: 'search' }))
       router.setQuery({ q: 'search' })
 

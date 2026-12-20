@@ -12,6 +12,66 @@ const test = baseTest
   .extend('route', ({ router }) => router.currentRoute)
 
 describe('useQuerySync/transformers', () => {
+  describe('removeEmptyValues', () => {
+    test.for(['', null, undefined])(
+      'on computed: empty values are set to undefined',
+      async (emptyValue, { router, route }) => {
+        const TestComponent = defineComponent({
+          setup() {
+            const { computedQS } = useQuerySync()
+
+            return {
+              remove: computedQS('remove', {
+                queryTransformer: transformers.removeEmptyValues,
+              }),
+            }
+          },
+          render: () => null,
+        })
+
+        router.setQuery({ remove: 'me' })
+        const wrapper = mount(TestComponent)
+
+        expect(route.value.fullPath).toBe('/?remove=me')
+
+        wrapper.vm.remove = emptyValue
+
+        await flushPromises()
+
+        expect(route.value.fullPath).toBe('/')
+      }
+    )
+
+    test.for(['', null, undefined])(
+      'on composable: empty values are set to undefined',
+      async (emptyValue, { router, route }) => {
+        const TestComponent = defineComponent({
+          setup() {
+            const { computedQS } = useQuerySync({
+              finalQueryTransformer: transformers.removeEmptyValues,
+            })
+
+            return {
+              remove: computedQS('remove'),
+            }
+          },
+          render: () => null,
+        })
+
+        router.setQuery({ remove: 'me' })
+        const wrapper = mount(TestComponent)
+
+        expect(route.value.fullPath).toBe('/?remove=me')
+
+        wrapper.vm.remove = emptyValue
+
+        await flushPromises()
+
+        expect(route.value.fullPath).toBe('/')
+      }
+    )
+  })
+
   describe('convertToBoolean', () => {
     test('arbirary values are falsy', async ({ router }) => {
       expect.hasAssertions()
@@ -21,7 +81,7 @@ describe('useQuerySync/transformers', () => {
 
           return {
             decode: computedQS('decode', {
-              transformer: transformers.convertToBoolean,
+              transformer: transformers.decodeToBoolean,
             }),
           }
         },
@@ -46,7 +106,7 @@ describe('useQuerySync/transformers', () => {
 
             return {
               decode: computedQS('decode', {
-                transformer: transformers.convertToBoolean,
+                transformer: transformers.decodeToBoolean,
               }),
             }
           },

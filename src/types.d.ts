@@ -1,12 +1,14 @@
-import type { LocationQuery, LocationQueryValue } from 'vue-router'
+import type { LocationQueryValue } from 'vue-router'
 
 import type { WebStorageConfig } from './webStorage'
+
 
 /**
  * Mirrors the value portion of `LocationQuery` which doesn't have it's own type
  * definition in `vue-router`
  */
-export type QueryValue = LocationQueryValue | LocationQueryValue[]
+export type QueryValue = LocationQueryValue | LocationQueryValue[] | undefined
+
 
 export type AnyPrimitive = string | number | boolean | null | undefined
 
@@ -16,8 +18,6 @@ export type StorableTypes = AnyPrimitive | AnyPrimitive[]
 export interface UseQuerySyncOptions {
   /** The storage method to use for persisting the query string values */
   storageConfig?: WebStorageConfig | null
-  /** if true, will remove keys with no value from the query string */
-  removeEmptyValues?: boolean
   /** a value to include with console output */
   debugName?: string
   /**
@@ -44,7 +44,7 @@ export type DecoderFunction<T> = (value: LocationQueryValue) => T
 /**
  * A function to transform a value before it's assigned to the query string.
  */
-export type EncoderFunction<T> = (value: T) => QueryValue
+export type EncoderFunction<T> = (value: T) => QueryValue | undefined
 
 /**
  * A function to transform a value before it's saved to the query string
@@ -54,13 +54,13 @@ export type EncoderFunction<T> = (value: T) => QueryValue
  * @returns the new query object
  */
 export type QueryTransformerFunction = (
-  query: LocationQuery,
+  query: LocationQueryRaw,
   param: {
     name: string
     value: QueryValue
   } | null,
   restoringCache: boolean
-) => LocationQuery
+) => LocationQueryRaw
 
 /**
  * Either a function to transform a value before it's loaded from the query string
@@ -122,7 +122,7 @@ export interface WatchParamOptions<
    *
    * @example
    * const search = computedQS('q', {
-   *  queryTransformer: query => ({ ...query, page: null })
+   *  queryTransformer: query => ({ ...query, page: undefined })
    * })
    */
   queryTransformer?: QueryTransformerFunction

@@ -1,6 +1,6 @@
 # use-query-sync
 
-Reactive Location query parameters for Vue
+Two-way reactive Location query parameters for Vue
 
 ```bash
 npm install use-query-sync
@@ -26,6 +26,8 @@ search.value = undefined
 The `computedQS` is tied to an instance of the composable and generates a `WritableComputedRef` providing access to specific query string value, perform value serialization, and add changes to the bundle.
 
 By instancing the scheduler it allows components to carry their own query string related state, or different parts of a component sharing related state.
+
+
 
 ## Features
 
@@ -87,13 +89,12 @@ page.value = 0
 // Then: -> /
 ```
 
-Use the `DefaultSymbol` to reset the value without having to know what it is
+Use `undefined` to reset the value without having to know what it is
 
 ```ts
-import { DefaultSymbol } from 'use-query-string'
-
 page.value // 2
-page.value = DefaultSymbol
+page.value = undefined
+// Next Tick
 page.value // 0
 // Then: -> /
 ```
@@ -104,13 +105,17 @@ page.value // 0
 
 Because all values in a query string are strings it's often necessary to transform them, usually some form of encoding/decoding step. The resulting type of the value is usually set by the transformer but can be overwritten by passing a type as the first type param of `computedQS<T>` if necessary.
 
-There are several convenience transformers that come packaged in `use-query-string/transformers`.
+There are several convenience transformers that come packaged in `use-query-sync/transformers`.
 
 ### Query transformations
 
-`[transformer: undefined] = { set?: QueryTransformer }`
+`[queryTransformer: undefined] = QueryTransformer`
 
 Immedately before adding a query to the bundle it's passed to the query transformer, allowing for any kind of serialization or modifications to the partial query.
+
+`finalQueryTransformer = QueryTransformer`
+
+Immediately before passing the query to the router it's passed to the final query transformer, again allowing for any additional modifications, this time to the complete query object.
 
 ### Readonly Values
 
@@ -125,6 +130,11 @@ Prevents changes from being propegated to the query string or cache.
 
 When set all changes are persisted in the computed. If `restoreCache` is enabled that cached value will be restored to the query string when `cacheOnly` is unset.
 
+### StorageAPI Support
+
+`[storageConfig: null] = { key: string, store: Storage }`
+
+Maintains the scheduler's current query under the given `key`. The values are loaded into the route by the computedQS objects themselves and avoid unnecessary route calls.
 
 ## License
 

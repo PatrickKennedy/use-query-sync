@@ -1,8 +1,7 @@
-import type { LocationQueryValue } from 'vue-router'
-
 import type {
   DecoderFunction,
   EncoderFunction,
+  QueryTransformerFunction,
   StorableTypes,
 } from './types'
 
@@ -14,19 +13,21 @@ import type {
 export const guaranteeArray = <T>(value: T | T[]): T[] =>
   Array.isArray(value) ? value : [value]
 
+// #region Transformers
+
 /**
  * Will convert a string representation of a boolean to a boolean
  * @param value the value to be transformed
  * @returns the value as a boolean
  *
  * @example
- * convertToBoolean('true') // true
- * convertToBoolean('false') // false
+ * decodeToBoolean('true') // true
+ * decodeToBoolean('false') // false
  *
  * Also useful for converting arrays of strings to arrays of booleans
- * value => guaranteeArray(value).map(convertToBoolean)
+ * value => guaranteeArray(value).map(decodeToBoolean)
  */
-export const convertToBoolean = (value: unknown): boolean => {
+export const decodeToBoolean: DecoderFunction<boolean> = value => {
   if (typeof value === 'string')
     return ['true', 'yes', '1'].includes(value.toLowerCase())
   return Boolean(value)
@@ -41,7 +42,7 @@ export const convertToBoolean = (value: unknown): boolean => {
  * @example
  * decodeArray('a,b,c') // ['a', 'b', 'c']
  */
-export const decodeArray = (value: LocationQueryValue) => {
+export const decodeArray: DecoderFunction<string[]> = value => {
   if (value == null || value === '') return []
   return value.split(',').map(decodeURIComponent)
 }
@@ -56,7 +57,7 @@ export const decodeArray = (value: LocationQueryValue) => {
  * @example
  * encodeArray(['a', 'b', 'c']) // 'a,b,c'
  */
-export const encodeArray = (value: StorableTypes): string | null => {
+export const encodeArray: EncoderFunction<StorableTypes> = value => {
   if (value == null || value === '') return null
   return guaranteeArray(value)
     .map(v => encodeURIComponent(String(v)))
@@ -129,3 +130,40 @@ export const compactDate = {
   get: decodeDate,
   set: encodeDate,
 }
+
+// #endregion
+
+// #region Query Transformers
+
+/**
+ * If a parameter is set to Null or an empty string remove it from the query
+ *
+ * @example
+ * useQuerySync({
+ *   finalQueryTransformer: transformers.removeEmptyValues,
+ * })
+ *
+ * computedQS('remove', {
+ *   queryTransformer: transformers.removeEmptyValues,
+ * })
+ */
+export const removeEmptyValues: QueryTransformerFunction = (
+  query,
+  param,
+  restoringCache
+) => {
+  if (restoringCache) return query
+
+  const localQuery = { ...query }
+
+  const keys = param?.name ? [param.name] : Object.keys(localQuery)
+
+  for (const key of keys) {
+    if (localQuery[key] === '' || localQuery[key] == null)
+      localQuery[key] = undefined
+  }
+
+  return localQuery
+}
+
+// #endregion

@@ -1,4 +1,4 @@
-import type { LocationQuery } from 'vue-router'
+import type { LocationQuery, LocationQueryRaw } from 'vue-router'
 
 import { debounce } from './debounce'
 import {
@@ -33,8 +33,9 @@ export type LoggerType = (
   groupEnd?: typeof console.groupEnd
 }
 
-export const LoggerKey: InjectionKey<LoggerType> =
-  Symbol.for('useQuerySyncLogger')
+export const LoggerInjectKey: InjectionKey<LoggerType> = Symbol.for(
+  'qSync:logger factory'
+)
 
 const loggerNoop = () => {}
 const noopCreateLogger: LoggerType = () => ({
@@ -77,11 +78,8 @@ const normalizeValue = (value: unknown, inArray = false): QueryValue => {
     return value.map(v => normalizeValue(v, true)) as QueryValue
   }
 
-  // explicitly meets the RouteQueryValue type of ONLY string | null in arrays
-  if (inArray && value === undefined) return 'undefined'
-
   // captures null/undefined
-  if (value == null) return null
+  if (value == null) return value
 
   // this converts all remaining primitives to strings
   return JSON.stringify(value)
@@ -119,30 +117,6 @@ const compareNormalizedValues = <T extends QueryValue>(
 }
 
 /**
- * A functionally unique non-value value that can be assigned to a query ref to
- * reset it to it's default value
- *
- * This allows components that receive a query ref to reset it without having any
- * knowledge of what the configured default value is.
- *
- * @example
- * ### parent.vue
- * ```ts
- * const page = computedQS('page', { defaultValue: 0 })
- * page.value = 5
- * page.value = DefaultSymbol // resets to 0
- * ```
- *
- * ### component.vue
- * ```ts
- * import { DefaultSymbol } from '@/composables/useQuerySync'
- * const props = defineProps<{ page: Ref<number> }>()
- * props.page.value = DefaultSymbol
- * ```
- */
-export const DefaultSymbol = Symbol.for('qSync:reset to default value')
-
-/**
  * QuerySync removes the need to manually manage the query string.
  * It utilizes a WriteableComputed to manage read/write operations and
  * utilizes web-storage to persist those values to localStorage.
@@ -152,7 +126,7 @@ export const DefaultSymbol = Symbol.for('qSync:reset to default value')
  * @returns a function that can be used to watch a param in the route
  *
  * @example
- * const { computedQS, DefaultSymbol } = useQuerySync(context, {
+ * const { computedQS } = useQuerySync(context, {
  *  storageConfig: {
  *    key: 'my-app-query-string',
  *    store: localStorage,
@@ -167,12 +141,11 @@ export const DefaultSymbol = Symbol.for('qSync:reset to default value')
  *  debounce: true,
  * })
  * searchField.value = 'windows'
- * page.value = DefaultSymbol // resets to default value
+ * page.value = undefined // resets to default value
  */
 export const useQuerySync = (options?: UseQuerySyncOptions) => {
   const syncOptions: UseQuerySyncOptions = {
     storageConfig: null,
-    removeEmptyValues: true,
     ...options,
   }
 
@@ -180,18 +153,18 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
   // changes from being fired when multiple values are changed in quick succession.
   // This is effectively a debounce, but with logic to join changes and at the
   // speed of Vue instead of an arbitrary timeout.
-  type bundleStrategies = 'push' | 'replace'
-  const bundle = ref<LocationQuery | null>(null)
-  const bundleStrategy = ref<bundleStrategies>('push')
+  type BundleStrategies = 'push' | 'replace'
+  const bundle = ref<LocationQueryRaw | null>(null)
+  const bundleStrategy = ref<BundleStrategies>('push')
 
-  const createLogger = inject(LoggerKey, noopCreateLogger)
+  const createLogger = inject(LoggerInjectKey, noopCreateLogger)
 
   const logger = createLogger('qSync', syncOptions.debugName)
   const router = useRouter()
   const route = useRoute()
 
   /** Add to the bundle and queue  */
-  const addToBundle = (q: LocationQuery, strategy: bundleStrategies) => {
+  const addToBundle = (q: LocationQueryRaw, strategy: BundleStrategies) => {
     if (bundle.value === null) {
       // shallow cloning fixes some logging oddities, which also makes me more
       // confident that this will avoid functional oddities too
@@ -215,13 +188,6 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
     let finalQuery = { ...route.query, ...bundle.value }
     if (syncOptions.finalQueryTransformer)
       finalQuery = syncOptions.finalQueryTransformer(finalQuery, null, false)
-
-    if (syncOptions.removeEmptyValues) {
-      Object.keys(finalQuery).forEach(key => {
-        if (finalQuery[key] === '' || finalQuery[key] == null)
-          delete finalQuery[key]
-      })
-    }
 
     switch (bundleStrategy.value) {
       case 'replace':
@@ -269,10 +235,7 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
   >(
     name: string,
     options: WatchParamOptions<T, B, D> = {}
-  ): WritableComputedRef<
-    MaybeDefaulted<ReturnShape<T, B>, D>,
-    T | typeof DefaultSymbol
-  > {
+  ): WritableComputedRef<MaybeDefaulted<ReturnShape<T, B>, D>, T | undefined> {
     type InternalReturnType = MaybeDefaulted<ReturnShape<T, B>, D>
 
     /** The last seen/known value to be returned if cacheonly */
@@ -360,6 +323,12 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
             : 'push'
       addToBundle(nextQuery, routeStrategy)
     }
+
+    const _getDefaultValue = () =>
+      options.defaultValue === undefined
+        ? undefined
+        : toValue(options.defaultValue)
+
     /**
      * Processes value requests for the synced value
      * It will return:
@@ -368,11 +337,6 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
      * 3. the storage value if it  exists
      */
     const handleGet = () => {
-      const _getDefaultValue = () =>
-        options.defaultValue === undefined
-          ? undefined
-          : toValue(options.defaultValue)
-
       const _get = (): InternalReturnType => {
         if (unref(options.cacheonly)) {
           const cached = cachedValue.value ?? _getDefaultValue()
@@ -426,8 +390,8 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
       let newValue = unref(value)
       // Always resolve the value to the default first if needed so logging
       // is effectively normalized
-      if (newValue === DefaultSymbol) {
-        newValue = toValue(options.defaultValue)
+      if (newValue === undefined) {
+        newValue = _getDefaultValue()
         logger.debug('resetting to default [%s] (%s)', name, newValue)
       }
 
@@ -440,15 +404,10 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
       // Check to see if the new value is the same as the current value
       // Casting the default to T is safe as the D type exists for manipulating
       // the return type to strip null if it's set but otherwise matches T
-      const normalizedDefault = transformSet(toValue(options.defaultValue) as T)
+      const normalizedDefault = transformSet(_getDefaultValue() as T)
       const normalizedValue = transformSet(newValue)
 
-      if (
-        compareNormalizedValues(
-          normalizedValue,
-          route.query[name] ?? normalizedDefault
-        )
-      ) {
+      if (compareNormalizedValues(normalizedValue, route.query[name])) {
         logger.debug('no change in [%s] (%s)', name, newValue)
         return
       }
@@ -469,11 +428,10 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
       if (bundle.value === null) logger.group?.('Begin Bundling Query Changes')
       logger.log('set [%s] (%s)', name, newValue)
 
-      let normalQuery: LocationQuery
+      let normalQuery: LocationQueryRaw
 
       // If the value is the same as the default, remove it from the query and storage
       if (compareNormalizedValues(normalizedValue, normalizedDefault)) {
-        console.log('no change')
         logger.debug(
           '[%s] matches default, removing from query and storage',
           name
@@ -481,11 +439,10 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
         if (syncOptions.storageConfig)
           removeItemInWebStorage(syncOptions.storageConfig)
 
-        normalQuery = { [name]: null }
+        normalQuery = { [name]: undefined }
       } else {
-        console.log('change')
         if (syncOptions.storageConfig) {
-          setItemInWebStorage<QueryValue>(
+          setItemInWebStorage(
             { [name]: normalizedValue },
             syncOptions.storageConfig
           )
@@ -494,7 +451,7 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
         normalQuery = { [name]: normalizedValue }
       }
 
-      _applyQueryChange(normalQuery)
+      _applyQueryChange(normalQuery as LocationQuery)
     }
 
     const debouncedSet = debounce(handleSet, options.debounce)
@@ -514,7 +471,6 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
 
   return {
     computedQS,
-    DefaultSymbol,
     // Effectively make the bundle value readonly
     bundling: computed(() => bundle.value !== null),
   }
