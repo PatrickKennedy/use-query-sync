@@ -361,6 +361,7 @@ describe('useQuerySync', () => {
           }
 
           return {
+            page,
             search,
             resetSearch,
           }
@@ -382,6 +383,21 @@ describe('useQuerySync', () => {
 
       await flushPromises()
       expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual({
+        q: 'search',
+      })
+    })
+
+    it('saves all changes to the configured storage', async () => {
+      const wrapper = mount(createComponent())
+
+      expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual(null)
+
+      wrapper.vm.page = 3
+      wrapper.vm.search = 'search'
+
+      await flushPromises()
+      expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual({
+        page: '3',
         q: 'search',
       })
     })

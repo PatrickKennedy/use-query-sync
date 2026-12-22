@@ -440,7 +440,8 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
         if (syncOptions.storageConfig) {
           setItemInWebStorage(
             { [name]: normalizedValue },
-            syncOptions.storageConfig
+            syncOptions.storageConfig,
+            true
           )
         }
 
