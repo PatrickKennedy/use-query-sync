@@ -23,14 +23,16 @@ export const guaranteeArray = <T>(value: T | T[]): T[] =>
  * @example
  * decodeToBoolean('true') // true
  * decodeToBoolean('false') // false
+ * decodeToBoolean('non-boolean') // null
  *
  * Also useful for converting arrays of strings to arrays of booleans
  * value => guaranteeArray(value).map(decodeToBoolean)
  */
-export const decodeToBoolean: DecoderFunction<boolean> = value => {
-  if (typeof value === 'string')
-    return ['true', 'yes', '1'].includes(value.toLowerCase())
-  return Boolean(value)
+export const decodeToBoolean: DecoderFunction<boolean | null> = value => {
+  if (!value) return null
+  if (['true', 'yes', 'y', '1'].includes(value.toLowerCase())) return true
+  if (['false', 'no', 'n', '0'].includes(value.toLowerCase())) return false
+  return null
 }
 
 /**

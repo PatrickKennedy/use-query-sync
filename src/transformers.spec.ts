@@ -73,32 +73,21 @@ describe('useQuerySync/transformers', () => {
   })
 
   describe('convertToBoolean', () => {
-    test('arbirary values are falsy', async ({ router }) => {
-      expect.hasAssertions()
-      const TestComponent = defineComponent({
-        setup() {
-          const { computedQS } = useQuerySync()
-
-          return {
-            decode: computedQS('decode', {
-              transformer: transformers.decodeToBoolean,
-            }),
-          }
-        },
-        render: () => null,
-      })
-
-      router.setQuery({ decode: 'a,b,c' })
-
-      const wrapper = mount(TestComponent)
-
-      await flushPromises()
-      expect(wrapper.vm.decode).toEqual(false)
-    })
-
-    test.for(['true', 'yes', '1'])(
-      'truthy values "%s"',
-      async (value, { router }) => {
+    test.for([
+      [undefined, undefined],
+      [null, null],
+      ['arbitrary', null],
+      ['true', true],
+      ['yes', true],
+      ['y', true],
+      ['1', true],
+      ['false', false],
+      ['no', false],
+      ['n', false],
+      ['0', false],
+    ] as const)(
+      'truth table: "%s" => %s',
+      async ([value, expected], { router }) => {
         expect.hasAssertions()
         const TestComponent = defineComponent({
           setup() {
@@ -118,7 +107,7 @@ describe('useQuerySync/transformers', () => {
         const wrapper = mount(TestComponent)
 
         await flushPromises()
-        expect(wrapper.vm.decode).toEqual(true)
+        expect(wrapper.vm.decode).toEqual(expected)
       }
     )
   })
