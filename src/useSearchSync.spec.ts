@@ -3,7 +3,7 @@ import { test as baseTest } from 'vitest'
 import { defineComponent } from 'vue'
 import { getRouter } from 'vue-router-mock'
 
-import { useQuerySync } from './useQuerySync'
+import { useSearchSync } from './useSearchSync'
 
 const DEBOUNCE_TIME = 300
 
@@ -11,57 +11,57 @@ const DEBOUNCE_TIME = 300
 const componentFactory = () =>
   defineComponent({
     setup() {
-      const { computedQS } = useQuerySync()
+      const { computedSearch } = useSearchSync()
       const multiValueBehavior = ref<'array' | 'first' | 'last'>('array')
       const readonly = ref(false)
       const cacheonly = ref(false)
 
       // Tests replacing the the route rather than pushing it
-      const replace = computedQS('replace', {
+      const replace = computedSearch('replace', {
         replaceRoute: true,
       })
 
       // Tests debounce handling
-      const debouncedParam = computedQS('debounced', {
+      const debouncedParam = computedSearch('debounced', {
         debounce: DEBOUNCE_TIME,
         readonly,
         cacheonly,
       })
 
-      // Tests behavior when there are multiple instances of a param in the query string
-      const multiValue = computedQS('multiValue', {
+      // Tests behavior when there are multiple instances of a param in the search string
+      const multiValue = computedSearch('multiValue', {
         multiValueBehavior,
         readonly,
         cacheonly,
       })
 
       // Tests behavior of empty values in the system
-      const empty = computedQS('empty', {
+      const empty = computedSearch('empty', {
         readonly,
         cacheonly,
       })
-      const emptyDefault = computedQS('emptydefault', {
+      const emptyDefault = computedSearch('emptydefault', {
         defaultValue: 'default',
         readonly,
         cacheonly,
       })
 
       // Tests that changing one param can affect another
-      const search = computedQS('q', {
+      const search = computedSearch('q', {
         queryTransformer: query => ({ ...query, page: undefined }),
         readonly,
         cacheonly,
       })
 
       // Tests array handling
-      const selected = computedQS('selected', {
+      const selected = computedSearch('selected', {
         transformer: Number,
         readonly,
         cacheonly,
       })
 
       // Tests default value handling
-      const page = computedQS('page', {
+      const page = computedSearch('page', {
         defaultValue: 0,
         transformer: Number,
         readonly,
@@ -99,8 +99,8 @@ const test = baseTest
 
 const it = test
 
-describe('useQuerySync', () => {
-  it('should set query string values', async ({ router, component }) => {
+describe('useSearchSync', () => {
+  it('should set search string values', async ({ router, component }) => {
     const wrapper = mount(component)
 
     expect(wrapper.vm.page).toBe(0)
@@ -130,7 +130,7 @@ describe('useQuerySync', () => {
     )
   })
 
-  it('should not apply query transforms when loading from the query string', async ({
+  it('should not apply query transforms when loading from the search string', async ({
     router,
     component,
   }) => {
@@ -143,7 +143,7 @@ describe('useQuerySync', () => {
     expect(router.replace).not.toHaveBeenCalled()
   })
 
-  it('should handle repeated query string params', async ({
+  it('should handle repeated search string params', async ({
     router,
     component,
   }) => {
@@ -155,7 +155,7 @@ describe('useQuerySync', () => {
     expect(wrapper.vm.selected).toEqual([1, 2, 3])
   })
 
-  it('should not update the query string when the value is readonly', async ({
+  it('should not update the search string when the value is readonly', async ({
     router,
     route,
     component,
@@ -236,7 +236,7 @@ describe('useQuerySync', () => {
   })
 
   describe('default values', () => {
-    it('should set the query string to null when set to the default value', async ({
+    it('should set the search string to null when set to the default value', async ({
       router,
       route,
       component,
@@ -287,7 +287,7 @@ describe('useQuerySync', () => {
   })
 
   describe('cacheonly', () => {
-    it('should not update the query string when cacheonly is true', async ({
+    it('should not update the search string when cacheonly is true', async ({
       router,
       route,
       component,
@@ -318,7 +318,7 @@ describe('useQuerySync', () => {
       expect(route.value.query.selected).toEqual(['1', '2', '3'])
     })
 
-    it('should update the query string with the cached values when cacheonly is toggled false', async ({
+    it('should update the search string with the cached values when cacheonly is toggled false', async ({
       router,
       route,
       component,
@@ -338,7 +338,7 @@ describe('useQuerySync', () => {
       expect(route.value.query.selected).toEqual(['1', '2'])
     })
 
-    it('should not update the query string when cacheonly is toggled and readonly is true', async ({
+    it('should not update the search string when cacheonly is toggled and readonly is true', async ({
       router,
       route,
       component,
@@ -368,13 +368,13 @@ describe('useQuerySync', () => {
     const createComponent = () =>
       defineComponent({
         setup() {
-          const { computedQS } = useQuerySync()
+          const { computedSearch } = useSearchSync()
           const cacheonly = ref(false)
 
-          const empty = computedQS('empty', {
+          const empty = computedSearch('empty', {
             cacheonly,
           })
-          const emptyDefault = computedQS('emptydefault', {
+          const emptyDefault = computedSearch('emptydefault', {
             defaultValue: 'default',
             cacheonly,
           })
@@ -424,18 +424,18 @@ describe('useQuerySync', () => {
     const createComponent = () =>
       defineComponent({
         setup() {
-          const { computedQS } = useQuerySync({
+          const { computedSearch } = useSearchSync({
             storageConfig: {
               key: STORAGE_KEY,
               store: localStorage,
             },
           })
 
-          const page = computedQS('page', {
+          const page = computedSearch('page', {
             defaultValue: 0,
             transformer: Number,
           })
-          const search = computedQS('q', {
+          const search = computedSearch('q', {
             defaultValue: 'default',
           })
           const resetSearch = () => {

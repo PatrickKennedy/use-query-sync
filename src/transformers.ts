@@ -51,7 +51,7 @@ export const decodeArray: DecoderFunction<string[]> = value => {
 
 /**
  * Encodes an array of values into a CSV string so large arrays can be easily
- * represented in the query string without cluttering it with repeated params
+ * represented in the search string without cluttering it with repeated params
  *
  * @param value the value to be transformed
  * @returns a URI encoded representation of the array
@@ -67,7 +67,7 @@ export const encodeArray: EncoderFunction<StorableTypes> = value => {
 }
 
 /**
- * Provides a compact representation of an array in the query string where
+ * Provides a compact representation of an array in the search string where
  * the values stored in a single param as a CSV string, rather than repeated
  * params with a single value each.
  *
@@ -141,11 +141,11 @@ export const compactDate = {
  * If a parameter is set to Null or an empty string remove it from the query
  *
  * @example
- * useQuerySync({
+ * useSearchSync({
  *   finalQueryTransformer: transformers.removeEmptyValues,
  * })
  *
- * computedQS('remove', {
+ * computedSearch('remove', {
  *   queryTransformer: transformers.removeEmptyValues,
  * })
  */

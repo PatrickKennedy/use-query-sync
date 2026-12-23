@@ -2,15 +2,15 @@ import { describe, expect, expectTypeOf, test } from 'vitest'
 import type { WritableComputedRef } from 'vue'
 
 import * as transformers from './transformers'
-import { useQuerySync } from './useQuerySync'
+import { useSearchSync } from './useSearchSync'
 
-describe('useQuerySync', () => {
+describe('useSearchSync', () => {
   describe('undefined narrowed by defaultValue', () => {
     test('no default value', () => {
       expect.hasAssertions()
 
-      const { computedQS } = useQuerySync()
-      const numberQS = computedQS('number', { transformer: Number })
+      const { computedSearch } = useSearchSync()
+      const numberQS = computedSearch('number', { transformer: Number })
 
       expectTypeOf(numberQS).toEqualTypeOf<
         WritableComputedRef<number | number[] | undefined | null>
@@ -20,8 +20,8 @@ describe('useQuerySync', () => {
     test('with default value', () => {
       expect.hasAssertions()
 
-      const { computedQS } = useQuerySync()
-      const numberQS = computedQS('number', {
+      const { computedSearch } = useSearchSync()
+      const numberQS = computedSearch('number', {
         transformer: Number,
         defaultValue: 0,
       })
@@ -36,8 +36,8 @@ describe('useQuerySync', () => {
     test('native transformers', () => {
       expect.hasAssertions()
 
-      const { computedQS } = useQuerySync()
-      const numberQS = computedQS('number', { transformer: Number })
+      const { computedSearch } = useSearchSync()
+      const numberQS = computedSearch('number', { transformer: Number })
 
       expectTypeOf(numberQS).toEqualTypeOf<
         WritableComputedRef<number | number[] | undefined | null>
@@ -47,8 +47,8 @@ describe('useQuerySync', () => {
     test('complex transformers', () => {
       expect.hasAssertions()
 
-      const { computedQS } = useQuerySync()
-      const compactArrayQS = computedQS('compact', {
+      const { computedSearch } = useSearchSync()
+      const compactArrayQS = computedSearch('compact', {
         transformer: transformers.compactArray,
       })
 
@@ -60,8 +60,8 @@ describe('useQuerySync', () => {
     test('object transformers', () => {
       expect.hasAssertions()
 
-      const { computedQS } = useQuerySync()
-      const compactDateQS = computedQS('compact', {
+      const { computedSearch } = useSearchSync()
+      const compactDateQS = computedSearch('compact', {
         transformer: transformers.compactDate,
       })
 
@@ -73,8 +73,8 @@ describe('useQuerySync', () => {
     test('inline transformers', () => {
       expect.hasAssertions()
 
-      const { computedQS } = useQuerySync()
-      const inlineTransformerQS = computedQS('inline', {
+      const { computedSearch } = useSearchSync()
+      const inlineTransformerQS = computedSearch('inline', {
         transformer: v => new Date(v ?? ''),
       })
 
@@ -88,8 +88,8 @@ describe('useQuerySync', () => {
     test('default', () => {
       expect.hasAssertions()
 
-      const { computedQS } = useQuerySync()
-      const numberQS = computedQS('number', {
+      const { computedSearch } = useSearchSync()
+      const numberQS = computedSearch('number', {
         transformer: Number,
       })
 
@@ -101,8 +101,8 @@ describe('useQuerySync', () => {
     test('array', () => {
       expect.hasAssertions()
 
-      const { computedQS } = useQuerySync()
-      const numberQS = computedQS('number', {
+      const { computedSearch } = useSearchSync()
+      const numberQS = computedSearch('number', {
         transformer: Number,
         multiValueBehavior: 'array',
       })
@@ -115,8 +115,8 @@ describe('useQuerySync', () => {
     test('first', () => {
       expect.hasAssertions()
 
-      const { computedQS } = useQuerySync()
-      const numberQS = computedQS('number', {
+      const { computedSearch } = useSearchSync()
+      const numberQS = computedSearch('number', {
         transformer: Number,
         multiValueBehavior: 'first',
       })
@@ -129,8 +129,8 @@ describe('useQuerySync', () => {
     test('last', () => {
       expect.hasAssertions()
 
-      const { computedQS } = useQuerySync()
-      const numberQS = computedQS('number', {
+      const { computedSearch } = useSearchSync()
+      const numberQS = computedSearch('number', {
         transformer: Number,
         multiValueBehavior: 'last',
       })

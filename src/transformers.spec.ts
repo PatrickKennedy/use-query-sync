@@ -4,24 +4,24 @@ import { defineComponent } from 'vue'
 import { getRouter } from 'vue-router-mock'
 
 import * as transformers from './transformers'
-import { useQuerySync } from './useQuerySync'
+import { useSearchSync } from './useSearchSync'
 
 // @see https://vitest.dev/guide/test-context.html#test-extend
 const test = baseTest
   .extend('router', () => getRouter())
   .extend('route', ({ router }) => router.currentRoute)
 
-describe('useQuerySync/transformers', () => {
+describe('useSearchSync/transformers', () => {
   describe('removeEmptyValues', () => {
     test.for(['', null, undefined])(
       'on computed: empty values are set to undefined',
       async (emptyValue, { router, route }) => {
         const TestComponent = defineComponent({
           setup() {
-            const { computedQS } = useQuerySync()
+            const { computedSearch } = useSearchSync()
 
             return {
-              remove: computedQS('remove', {
+              remove: computedSearch('remove', {
                 queryTransformer: transformers.removeEmptyValues,
               }),
             }
@@ -47,12 +47,12 @@ describe('useQuerySync/transformers', () => {
       async (emptyValue, { router, route }) => {
         const TestComponent = defineComponent({
           setup() {
-            const { computedQS } = useQuerySync({
+            const { computedSearch } = useSearchSync({
               finalQueryTransformer: transformers.removeEmptyValues,
             })
 
             return {
-              remove: computedQS('remove'),
+              remove: computedSearch('remove'),
             }
           },
           render: () => null,
@@ -91,10 +91,10 @@ describe('useQuerySync/transformers', () => {
         expect.hasAssertions()
         const TestComponent = defineComponent({
           setup() {
-            const { computedQS } = useQuerySync()
+            const { computedSearch } = useSearchSync()
 
             return {
-              decode: computedQS('decode', {
+              decode: computedSearch('decode', {
                 transformer: transformers.decodeToBoolean,
               }),
             }
@@ -116,13 +116,13 @@ describe('useQuerySync/transformers', () => {
     expect.hasAssertions()
     const TestComponent = defineComponent({
       setup() {
-        const { computedQS } = useQuerySync()
+        const { computedSearch } = useSearchSync()
 
         return {
-          encode: computedQS('encode', {
+          encode: computedSearch('encode', {
             transformer: { set: transformers.compactArray.set },
           }),
-          decode: computedQS('decode', {
+          decode: computedSearch('decode', {
             transformer: transformers.compactArray.get,
           }),
         }
@@ -144,13 +144,13 @@ describe('useQuerySync/transformers', () => {
     expect.hasAssertions()
     const TestComponent = defineComponent({
       setup() {
-        const { computedQS } = useQuerySync()
+        const { computedSearch } = useSearchSync()
 
         return {
-          encode: computedQS('encode', {
+          encode: computedSearch('encode', {
             transformer: { set: transformers.compactISO.set },
           }),
-          decode: computedQS('decode', {
+          decode: computedSearch('decode', {
             transformer: transformers.compactISO.get,
           }),
         }
@@ -172,13 +172,13 @@ describe('useQuerySync/transformers', () => {
     expect.hasAssertions()
     const TestComponent = defineComponent({
       setup() {
-        const { computedQS } = useQuerySync()
+        const { computedSearch } = useSearchSync()
 
         return {
-          encode: computedQS('encode', {
+          encode: computedSearch('encode', {
             transformer: { set: transformers.compactDate.set },
           }),
-          decode: computedQS('decode', {
+          decode: computedSearch('decode', {
             transformer: transformers.compactDate.get,
           }),
         }

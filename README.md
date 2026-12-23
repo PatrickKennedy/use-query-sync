@@ -1,16 +1,16 @@
-# use-query-sync
+# Use Search Sync
 
-Two-way reactive Location query parameters for Vue
+Reactive Location.search binding for Vue
 
 ```bash
-npm install use-query-sync
+npm install use-search-sync
 ```
 
 ```ts
-import { useQuerySync } from "use-query-sync"
+import { useSearchSync } from "use-search-sync"
 
-const { computedQS } = useQuerySync()
-const search = computedQS('q')
+const { computedSearch } = useSearchSync()
+const search = computedSearch('q')
 
 search.value = 'Can haz sync query?'
 // URL -> /?q=Can+haz+sync+query?
@@ -21,11 +21,13 @@ search.value = undefined
 
 ## How It Works
 
-`useQuerySync` acts as a scheduler for changes to query string values via a bundling process to ensure all changes during a single Vue tick are committed to the Location (via the Router) together.
+`useSearchSync` acts as a scheduler for changes to Location.search string values via a bundling process to ensure all changes during a single Vue tick are committed to the Location (via the Router) together.
 
-The `computedQS` is tied to an instance of the composable and generates a `WritableComputedRef` providing access to specific query string value, perform value serialization, and add changes to the bundle.
+The `computedSearch` is tied to an instance of the composable and generates a `WritableComputedRef` providing access to specific Search value, perform value serialization, and add changes to the bundle.
 
-By instancing the scheduler it allows components to carry their own query string related state, or different parts of a component sharing related state.
+By instancing the scheduler it allows components to carry their own search string related state, or different parts of a component sharing related state.
+
+Note: There are some references to `query`s in parts of the library, e.g. `queryTransformer` which are in reference to a `vue-router` query.
 
 ## Features
 
@@ -37,7 +39,7 @@ As the name suggests it delays adding changes to the bundle for the specified du
 
 ```ts
 // Given: /?q=search
-const debounced = computedQS('q', { debounce: 500 })
+const debounced = computedSearch('q', { debounce: 500 })
 
 debounced.value = 'search f'
 debounced.value = 'search fo'
@@ -49,12 +51,12 @@ debounced.value = 'search for'
 
 `[defaultValue: undefined] = T`
 
-Beyond the obvious effect setting a `defaultValue` helps maintain a clean query string as default values are removed from the bundle before being committed. There are a few ways to use defaults and they mostly have to be paired with a transformer
+Beyond the obvious effect setting a `defaultValue` helps maintain a clean search string as default values are removed from the bundle before being committed. There are a few ways to use defaults and they mostly have to be paired with a transformer
 
 ```ts
 // Given: /?page=2
-const { computedQS } = useQuerySync()
-const page = computedQS('page', {
+const { computedSearch } = useSearchSync()
+const page = computedSearch('page', {
   defaultValue: 0,
   transformer: Number
 })
@@ -82,14 +84,14 @@ page.value // 0
 
 `[transformer: undefined] = (value: string | string[]) => T | { get?: Transformer, set?: QueryTransformer }`
 
-Because all values in a query string are strings it's often necessary to transform them, usually some form of encoding/decoding step. The resulting type of the value is usually set by the transformer but can be overwritten by passing a type as the first type param of `computedQS<T>(...)` if necessary.
+Because all values in a search string are strings it's often necessary to transform them, usually some form of encoding/decoding step. The resulting type of the value is usually set by the transformer but can be overwritten by passing a type as the first type param of `computedSearch<T>(...)` if necessary.
 
 Transformers can be as simple as passing a primitive constructor e.g. `transformer: Number` as seen in the [Default values example](#default-values), but can just as easily encode/decode values in more compact forms like a timestamp vs. an ISO string or to instantiate an object, like a `Date`.
 
-There are several of these convenience transformers that come packaged in `use-query-sync/transformers`
+There are several of these convenience transformers that come packaged in `use-search-sync/transformers`
 
 ```ts
-const enabled = computedQS('enabled', {
+const enabled = computedSearch('enabled', {
   transformer: value => value ? ['1', 'y', 'yes', 'true'].includes(value) : false
 })
 ```
@@ -109,18 +111,18 @@ A common use for this is resetting `page` when filters change
 ```ts
 const resetPageValue: QueryTransformerFunction = query => ({ ...query, page: undefined })
 
-const search = computedQS('q', { queryTransformer: resetPageValue })
+const search = computedSearch('q', { queryTransformer: resetPageValue })
 ```
 
 Can also be used to generalize transforms to an entire instance, for example resetting the page whenever a search filter changes
 
 ```ts
-const { computedQS } = useQuerySync();
+const { computedSearch } = useSearchSync();
 
 const selected = ref([])
-const page = computedQS('page')
+const page = computedSearch('page')
 
-const { computedQS: filterComputed } = useQuerySync({
+const { computedSearch: filterComputed } = useSearchSync({
   finalQueryTransformer: query => {
     // reset to first page when filters change
     query.page = null;
@@ -143,11 +145,11 @@ Control behavior when there are multiple instances of a value in the query e.g. 
 
 ```ts
 // Given: '/?multi=1&multi=2&multi=3'
-const all = computedQS('multi') // default: { multivalueBehavior: 'array' }
-const first = computedQS('multi', {
+const all = computedSearch('multi') // default: { multivalueBehavior: 'array' }
+const first = computedSearch('multi', {
   multiValueBehavior: 'first'
 })
-const last = computedQS('multi', {
+const last = computedSearch('multi', {
   multiValueBehavior: 'last'
 })
 
@@ -160,20 +162,20 @@ last.value // '3'
 
 `[readonly: false] = boolean`
 
-Prevents changes from being propegated to the query string or cache.
+Prevents changes from being propegated to the search string or cache.
 
 ### State Caching
 
 `[cacheonly: undefined] = boolean`
 
-When set all changes are persisted in the computed. When `cacheonly` is unset that cached value will be restored to the query string.
+When set all changes are persisted in the computed. When `cacheonly` is unset that cached value will be restored to the search string.
 
 This is particularly helpful for maintaining the state of tabs that use the same components
 
 ```ts
 // TabComponent.ts
 const props = defineProps<{ active: boolean }>()
-const page = computedQS('page', { defaultValue: 0, cacheonly: !props.active })
+const page = computedSearch('page', { defaultValue: 0, cacheonly: !props.active })
 ```
 
 ```pug
@@ -190,7 +192,7 @@ tabs
 
 `[storageConfig: null] = { key: string, store: Storage }`
 
-Maintains the scheduler's current query under the given `key`. The values are loaded into the route by the computedQS objects themselves to avoid unnecessary `router` calls and only populate the relevant parameters.
+Maintains the scheduler's current query under the given `key`. The values are loaded into the route by the computedSearch objects themselves to avoid unnecessary `router` calls and only populate the relevant parameters.
 
 ## License
 

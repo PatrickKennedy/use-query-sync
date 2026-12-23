@@ -1,6 +1,6 @@
 import type { LocationQueryValue } from 'vue-router'
 
-import type { useQuerySync } from './useQuerySync'
+import type { useSearchSync } from './useSearchSync'
 import type { WebStorageConfig } from './webStorage'
 
 /**
@@ -14,8 +14,8 @@ export type AnyPrimitive = string | number | boolean | null | undefined
 // For simplicity, limit the possible types to primitives and arrays of primitives.
 export type StorableTypes = AnyPrimitive | AnyPrimitive[]
 
-export interface UseQuerySyncOptions {
-  /** The storage method to use for persisting the query string values */
+export interface useSearchSyncOptions {
+  /** The storage method to use for persisting the search string values */
   storageConfig?: WebStorageConfig | null
   /** a value to include with console output */
   debugName?: string
@@ -35,18 +35,20 @@ export interface UseQuerySyncOptions {
 }
 
 /**
- * A function to transform a value before it's loaded from the query string.
+ * A function to transform a value before it's loaded from the search string.
  * Array values will be mapped to this function so the value is always a single
  */
 export type DecoderFunction<T> = (value: LocationQueryValue) => T
 
 /**
- * A function to transform a value before it's assigned to the query string.
+ * A function to transform a value before it's assigned to the search string.
  */
-export type EncoderFunction<T> = (value: T | undefined) => QueryValue | undefined
+export type EncoderFunction<T> = (
+  value: T | undefined
+) => QueryValue | undefined
 
 /**
- * A function to transform a value before it's saved to the query string
+ * A function to transform a value before it's saved to the search string
  * @param query the new query object
  * @param param the query parameter actively being transformed
  * @param restoringCache if true, the query is being restored from the cache
@@ -62,10 +64,10 @@ export type QueryTransformerFunction = (
 ) => LocationQueryRaw
 
 /**
- * Either a function to transform a value before it's loaded from the query string
+ * Either a function to transform a value before it's loaded from the search string
  * or an object with:
- * - `get` to transform values loaded from the query string
- * - `set` to transform values before they're saved to the query string.
+ * - `get` to transform values loaded from the search string
+ * - `set` to transform values before they're saved to the search string.
  */
 export type Transformer<T> =
   | DecoderFunction<T>
@@ -120,13 +122,13 @@ export interface WatchParamOptions<
    * added to the bundle.
    *
    * @example
-   * const search = computedQS('q', {
+   * const search = computedSearch('q', {
    *  queryTransformer: query => ({ ...query, page: undefined })
    * })
    */
   queryTransformer?: QueryTransformerFunction
   /**
-   * Determines how multiple values in the query string should be handled
+   * Determines how multiple values in the search string should be handled
    * 'array' will map the transformer function over all values
    * 'first' will take the left-most value
    * 'last' will take the right-most value
@@ -163,14 +165,14 @@ export interface WatchParamOptions<
    *
    * // tab-1.ts
    * const props = defineProps<{visible: boolean}>()
-   * const filter = computedQS('filter', {
+   * const filter = computedSearch('filter', {
    *  cacheonly: !props.visible
    *  restoreCache: true
    * })
    *
    * // tab-2.ts
    * const props = defineProps<{visible: boolean}>()
-   * const filter = computedQS('filter', {
+   * const filter = computedSearch('filter', {
    *  cacheonly: !props.visible
    *  restoreCache: true
    * })
@@ -178,4 +180,4 @@ export interface WatchParamOptions<
   cacheonly?: MaybeRef<boolean>
 }
 
-export type ComputedQS = ReturnType<typeof useQuerySync>['computedQS']
+export type ComputedSearch = ReturnType<typeof useSearchSync>['computedSearch']

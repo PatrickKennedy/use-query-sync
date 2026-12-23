@@ -15,7 +15,7 @@ import type {
   MultiValueBehavior,
   QueryValue,
   ReturnShape,
-  UseQuerySyncOptions,
+  useSearchSyncOptions,
   WatchParamOptions,
 } from './types'
 
@@ -66,7 +66,7 @@ const normalizeValue = (value: unknown, inArray = false): QueryValue => {
   if (typeof value === 'string') return value
 
   if (!inArray && Array.isArray(value)) {
-    // Downstream in the query string comparison if we expect an array but
+    // Downstream in the search string comparison if we expect an array but
     // there's only one item the router will read it as just that one item
     // For example:
     //  `?foo=bar` -> { foo: 'bar' }
@@ -118,34 +118,34 @@ const compareNormalizedValues = <T extends QueryValue>(
 }
 
 /**
- * QuerySync removes the need to manually manage the query string.
+ * QuerySync removes the need to manually manage the search string.
  * It utilizes a WriteableComputed to manage read/write operations and
  * utilizes web-storage to persist those values to localStorage.
  *
  * @param storageConfig provide to be able to store values locally
- * @param removeEmptyValues if true, will remove keys with no value from the query string
+ * @param removeEmptyValues if true, will remove keys with no value from the search string
  * @returns a function that can be used to watch a param in the route
  *
  * @example
- * const { computedQS } = useQuerySync(context, {
+ * const { computedSearch } = useSearchSync(context, {
  *  storageConfig: {
  *    key: 'my-app-query-string',
  *    store: localStorage,
  *  }
  * })
- * const page = computedQS('page', {
+ * const page = computedSearch('page', {
  *  defaultValue: 0,
  *  transformer: Number
  * })
- * const searchField = computedQS('search', {
+ * const searchField = computedSearch('search', {
  *  transformer: (v) => (Array.isArray(v) ? v[0] : v) // force to `string`
  *  debounce: true,
  * })
  * searchField.value = 'windows'
  * page.value = undefined // resets to default value
  */
-export const useQuerySync = (options?: UseQuerySyncOptions) => {
-  const syncOptions: UseQuerySyncOptions = {
+export const useSearchSync = (options?: useSearchSyncOptions) => {
+  const syncOptions: useSearchSyncOptions = {
     storageConfig: null,
     ...options,
   }
@@ -217,9 +217,9 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
    *
    * This utility is not particularly wise, so for example, the following lies:
    *
-   * `const definitelyABoolean = computedQS<boolean>('foo');`
+   * `const definitelyABoolean = computedSearch<boolean>('foo');`
    *
-   * Whatever comes out of the query string will be a string without a transformer
+   * Whatever comes out of the search string will be a string without a transformer
    * So in this example `definitelyABoolean.value` will be a string, but typed as
    * a boolean.
    *
@@ -227,7 +227,7 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
    * @param options the watch options
    * @returns a writable computed ref
    */
-  function computedQS<
+  function computedSearch<
     // assigning to a default doesn't prevent the type from being inferred
     // this makes it safe to return the raw query back
     T = string | null | (string | null)[],
@@ -481,7 +481,7 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
   }
 
   return {
-    computedQS,
+    computedSearch,
     // Effectively make the bundle value readonly
     bundling: computed(() => bundle.value != null),
   }
