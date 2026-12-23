@@ -10,7 +10,7 @@ export const DEFAULT_DEBOUNCE_DELAY = 750
  *
  * @see https://stackoverflow.com/a/53486112
  */
-export function debounce<T extends (...args: unknown[]) => unknown>(
+export function debounce<T extends (...args: Parameters<T>) => ReturnType<T>>(
   this: unknown,
   fn: T,
   delay?: boolean | number
@@ -18,10 +18,11 @@ export function debounce<T extends (...args: unknown[]) => unknown>(
   if (!delay) return fn
   if (typeof delay !== 'number') delay = DEFAULT_DEBOUNCE_DELAY
   let timeoutID: number
-  return ((...args: unknown[]) => {
+  
+  return (...args: Parameters<T>) => {
     clearTimeout(timeoutID)
     timeoutID = setTimeout(() => {
       fn.apply(this, args)
-    }, delay as number)
-  }) as T
+    }, delay)
+  }
 }
