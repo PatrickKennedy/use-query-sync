@@ -1,14 +1,13 @@
 import type { LocationQueryValue } from 'vue-router'
 
+import type { useQuerySync } from './useQuerySync'
 import type { WebStorageConfig } from './webStorage'
-
 
 /**
  * Mirrors the value portion of `LocationQuery` which doesn't have it's own type
  * definition in `vue-router`
  */
 export type QueryValue = LocationQueryValue | LocationQueryValue[] | undefined
-
 
 export type AnyPrimitive = string | number | boolean | null | undefined
 
@@ -44,7 +43,7 @@ export type DecoderFunction<T> = (value: LocationQueryValue) => T
 /**
  * A function to transform a value before it's assigned to the query string.
  */
-export type EncoderFunction<T> = (value: T) => QueryValue | undefined
+export type EncoderFunction<T> = (value: T | undefined) => QueryValue | undefined
 
 /**
  * A function to transform a value before it's saved to the query string
@@ -178,3 +177,5 @@ export interface WatchParamOptions<
    */
   cacheonly?: MaybeRef<boolean>
 }
+
+export type ComputedQS = ReturnType<typeof useQuerySync>['computedQS']

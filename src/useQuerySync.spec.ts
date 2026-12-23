@@ -16,6 +16,11 @@ const componentFactory = () =>
       const readonly = ref(false)
       const cacheonly = ref(false)
 
+      // Tests replacing the the route rather than pushing it
+      const replace = computedQS('replace', {
+        replaceRoute: true,
+      })
+
       // Tests debounce handling
       const debouncedParam = computedQS('debounced', {
         debounce: DEBOUNCE_TIME,
@@ -26,6 +31,17 @@ const componentFactory = () =>
       // Tests behavior when there are multiple instances of a param in the query string
       const multiValue = computedQS('multiValue', {
         multiValueBehavior,
+        readonly,
+        cacheonly,
+      })
+
+      // Tests behavior of empty values in the system
+      const empty = computedQS('empty', {
+        readonly,
+        cacheonly,
+      })
+      const emptyDefault = computedQS('emptydefault', {
+        defaultValue: 'default',
         readonly,
         cacheonly,
       })
@@ -61,8 +77,11 @@ const componentFactory = () =>
         multiValueBehavior,
         readonly,
         cacheonly,
+        replace,
         debouncedParam,
         multiValue,
+        empty,
+        emptyDefault,
         search,
         selected,
         page,
@@ -165,7 +184,16 @@ describe('useQuerySync', () => {
     expect(wrapper.router.push).not.toHaveBeenCalled()
   })
 
-  it('should correctly debounce rapid changes (when configured)', async ({
+  it('should replace the location if configured', async ({ component }) => {
+    const wrapper = mount(component)
+
+    wrapper.vm.replace = 'replace'
+    await flushPromises()
+
+    expect(wrapper.router.replace).toHaveBeenCalled()
+  })
+
+  it('should correctly debounce rapid changes if configured', async ({
     route,
     component,
   }) => {
@@ -186,14 +214,6 @@ describe('useQuerySync', () => {
     vi.advanceTimersByTime(DEBOUNCE_TIME)
     await flushPromises()
     expect(route.value.query.debounced).toBe('second')
-  })
-
-  it('should retain any empty values', async ({ route, component }) => {
-    const wrapper = mount(component)
-    wrapper.vm.multiValue = [null, '']
-
-    await flushPromises()
-    expect(route.value.fullPath).toEqual('/?multiValue&multiValue=')
   })
 
   describe('multiValueBehavior', () => {
@@ -340,6 +360,64 @@ describe('useQuerySync', () => {
     })
   })
 
+  describe.for([
+    { value: undefined, path: '/' },
+    { value: null, path: '/?empty' },
+    { value: '', path: '/?empty=' },
+  ])('empty values "$value"', empty => {
+    const createComponent = () =>
+      defineComponent({
+        setup() {
+          const { computedQS } = useQuerySync()
+          const cacheonly = ref(false)
+
+          const empty = computedQS('empty', {
+            cacheonly,
+          })
+          const emptyDefault = computedQS('emptydefault', {
+            defaultValue: 'default',
+            cacheonly,
+          })
+
+          return {
+            cacheonly,
+            empty,
+            emptyDefault,
+          }
+        },
+        render: () => null,
+      })
+
+    test(`route retains value`, async ({ route }) => {
+      const wrapper = mount(createComponent())
+
+      wrapper.vm.empty = empty.value
+
+      await flushPromises()
+      expect(route.value.fullPath).toEqual(empty.path)
+    })
+
+    test('computed reads value', async ({ router }) => {
+      router.setQuery({ empty: empty.value })
+
+      const wrapper = mount(createComponent())
+
+      await flushPromises()
+      expect(wrapper.vm.empty).toEqual(empty.value)
+    })
+
+    test('cache returns value', async ({ router }) => {
+      router.setQuery({ emptydefault: empty.value })
+
+      const wrapper = mount(createComponent())
+      wrapper.vm.cacheonly = true
+
+      await flushPromises()
+      const expected = empty.value === undefined ? 'default' : empty.value
+      expect(wrapper.vm.emptyDefault).toEqual(expected)
+    })
+  })
+
   describe('webStorage', () => {
     const STORAGE_KEY = 'qs-test'
 
@@ -353,6 +431,10 @@ describe('useQuerySync', () => {
             },
           })
 
+          const page = computedQS('page', {
+            defaultValue: 0,
+            transformer: Number,
+          })
           const search = computedQS('q', {
             defaultValue: 'default',
           })

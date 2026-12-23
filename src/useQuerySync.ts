@@ -5,6 +5,7 @@ import {
   getItemInWebStorage,
   removeItemInWebStorage,
   setItemInWebStorage,
+  type WebStorageConfig,
 } from './webStorage'
 import type {
   DecoderFunction,
@@ -236,10 +237,11 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
     name: string,
     options: WatchParamOptions<T, B, D> = {}
   ): WritableComputedRef<MaybeDefaulted<ReturnShape<T, B>, D>, T | undefined> {
+    type InternalValue = T | undefined
     type InternalReturnType = MaybeDefaulted<ReturnShape<T, B>, D>
 
     /** The last seen/known value to be returned if cacheonly */
-    const cachedValue = ref<T>()
+    const cachedValue = ref<InternalReturnType>()
     // Track when the cache is being restored by the watcher, so that we don't
     // debounce the changes which would break up the cache restoration bundle.
     let restoringCache = false
@@ -254,7 +256,9 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
       transformSet = options.transformer?.set ?? normalizeValue
     }
 
-    _initializeRouteFromStorage()
+    if (syncOptions.storageConfig)
+      _initializeRouteFromStorage(syncOptions.storageConfig)
+    else _initializeFromRoute()
 
     // watch for changes to the cacheonly status
     if (isRef(options.cacheonly)) {
@@ -264,7 +268,7 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
           logger.log('[%s] restoring cache', name, cachedValue.value)
 
           restoringCache = true
-          handler.value = cachedValue.value
+          handleSet(cachedValue.value as T)
           restoringCache = false
         }
       })
@@ -275,23 +279,21 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
     /**
      * Updates the route with storage values if necessary
      */
-    function _initializeRouteFromStorage() {
-      if (!syncOptions.storageConfig) return
+    function _initializeRouteFromStorage(config: WebStorageConfig) {
+      logger.debug('initializing value from storage')
+      const storedValue = getItemInWebStorage<QueryValue>(config)?.[name]
 
-      logger.group?.('initializing value from storage')
-      const storedValue = getItemInWebStorage<QueryValue>(
-        syncOptions.storageConfig
-      )?.[name]
-
-      if (!storedValue) return logger.debug('[%s] no stored value', name)
-
-      if (compareNormalizedValues(storedValue, route.query[name])) {
-        logger.debug('[%s] stored value matches route (%s)', name, storedValue)
-        return
-      }
+      if (storedValue === undefined)
+        return logger.debug('[%s] no stored value', name)
 
       logger.log('[%s] restoring stored value', name)
-      _applyQueryChange({ [name]: storedValue })
+      handleSet(_getTransformedValue(storedValue) as T)
+    }
+
+    function _initializeFromRoute() {
+      logger.debug('initializing value from route')
+
+      cachedValue.value = _getValueFromRoute()
     }
 
     /**
@@ -320,49 +322,64 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
       addToBundle(nextQuery, routeStrategy)
     }
 
-    const _getDefaultValue = () =>
-      options.defaultValue === undefined
-        ? undefined
-        : toValue(options.defaultValue)
+    /** Convenience method for retrieving the default value + typing */
+    function _getDefaultValue() {
+      return toValue(options.defaultValue) as InternalValue
+    }
+
+    /** Normalized procedure for decoding a query value */
+    function _getTransformedValue(value: QueryValue) {
+      if (value === undefined) return undefined
+
+      if (!Array.isArray(value)) return transformGet(value)
+
+      switch (unref(options.multiValueBehavior)) {
+        case 'first':
+          return transformGet(value[0])
+        case 'last':
+          return transformGet(value[value.length - 1])
+        case 'array':
+        default:
+          return value.flatMap(transformGet) as InternalReturnType
+      }
+    }
+
+    /**
+     * Normalized procedure for loading a value from the route
+     */
+    function _getValueFromRoute() {
+      const routeValue = route.query[name]
+
+      // Explicitly comparing to undefined because `null` and `''` are valid
+      // values that are represented as `/?null&empty=` respectively.
+      if (routeValue === undefined)
+        return _getDefaultValue() as InternalReturnType
+
+      // it's up to the user to pass a transformer if they want something
+      // other than a string. If they don't and explicitly set a non-string
+      // type then this will lie.
+      return _getTransformedValue(routeValue) as InternalReturnType
+    }
 
     /**
      * Processes value requests for the synced value
      * It will return:
      * 1. the cached value if cacheonly
      * 2. the query value if it exists
-     * 3. the storage value if it  exists
      */
-    const handleGet = () => {
+    function handleGet() {
       const _get = (): InternalReturnType => {
         if (unref(options.cacheonly)) {
-          const cached = cachedValue.value ?? _getDefaultValue()
+          const cached =
+            cachedValue.value === undefined
+              ? _getDefaultValue()
+              : cachedValue.value
 
           logger.debug(`[${name}] cacheonly, returned cache:`, cached)
           return cached as InternalReturnType
         }
 
-        const routeValue = route.query[name]
-
-        if (routeValue) {
-          // it's up to the user to pass a transformer if they want something
-          // other than a string. If they don't and explicitly set a non-string
-          // type then this will lie.
-          if (!Array.isArray(routeValue)) return transformGet(routeValue)
-
-          switch (unref(options.multiValueBehavior)) {
-            case 'first':
-              return transformGet(routeValue[0])
-            case 'last':
-              return transformGet(routeValue[routeValue.length - 1])
-            case 'array':
-            default:
-              return routeValue.flatMap(v =>
-                transformGet(v)
-              ) as InternalReturnType
-          }
-        }
-
-        return _getDefaultValue() as InternalReturnType
+        return _getValueFromRoute()
       }
 
       const v = _get()
@@ -382,7 +399,7 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
      * - default value matching
      * - storing values to persistent storage
      */
-    const handleSet = (value: MaybeRef) => {
+    function handleSet(value: MaybeRef<InternalValue>) {
       let newValue = unref(value)
       // Always resolve the value to the default first if needed so logging
       // is effectively normalized
@@ -398,9 +415,6 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
       }
 
       // Check to see if the new value is the same as the current value
-      // Casting the default to T is safe as the D type exists for manipulating
-      // the return type to strip null if it's set but otherwise matches T
-      const normalizedDefault = transformSet(_getDefaultValue() as T)
       const normalizedValue = transformSet(newValue)
 
       if (compareNormalizedValues(normalizedValue, route.query[name])) {
@@ -424,7 +438,10 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
       if (bundle.value === null) logger.group?.('Begin Bundling Query Changes')
       logger.log('set [%s] (%s)', name, newValue)
 
+      // Using LocationQueryRaw here allows values to be set to undefined
+      // which our internal QueryValue type includes
       let normalQuery: LocationQueryRaw
+      const normalizedDefault = transformSet(_getDefaultValue())
 
       // If the value is the same as the default, remove it from the query and storage
       if (compareNormalizedValues(normalizedValue, normalizedDefault)) {
@@ -466,6 +483,6 @@ export const useQuerySync = (options?: UseQuerySyncOptions) => {
   return {
     computedQS,
     // Effectively make the bundle value readonly
-    bundling: computed(() => bundle.value !== null),
+    bundling: computed(() => bundle.value != null),
   }
 }
