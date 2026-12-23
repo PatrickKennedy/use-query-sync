@@ -82,9 +82,17 @@ page.value // 0
 
 `[transformer: undefined] = (value: string | string[]) => T | { get?: Transformer, set?: QueryTransformer }`
 
-Because all values in a query string are strings it's often necessary to transform them, usually some form of encoding/decoding step. The resulting type of the value is usually set by the transformer but can be overwritten by passing a type as the first type param of `computedQS<T>` if necessary.
+Because all values in a query string are strings it's often necessary to transform them, usually some form of encoding/decoding step. The resulting type of the value is usually set by the transformer but can be overwritten by passing a type as the first type param of `computedQS<T>(...)` if necessary.
 
-There are several convenience transformers that come packaged in `use-query-sync/transformers`.
+Transformers can be as simple as passing a primitive constructor e.g. `transformer: Number` as seen in the [Default values example](#default-values), but can just as easily encode/decode values in more compact forms like a timestamp vs. an ISO string or to instantiate an object, like a `Date`.
+
+There are several of these convenience transformers that come packaged in `use-query-sync/transformers`
+
+```ts
+const enabled = computedQS('enabled', {
+  transformer: value => value ? ['1', 'y', 'yes', 'true'].includes(value) : false
+})
+```
 
 ### Query transformations
 
@@ -95,6 +103,37 @@ Immedately before adding a query to the bundle it's passed to the query transfor
 `finalQueryTransformer = QueryTransformer`
 
 Immediately before passing the query to the router it's passed to the final query transformer, again allowing for any additional modifications, this time to the complete query object.
+
+A common use for this is resetting `page` when filters change
+
+```ts
+const resetPageValue: QueryTransformerFunction = query => ({ ...query, page: undefined })
+
+const search = computedQS('q', { queryTransformer: resetPageValue })
+```
+
+Can also be used to generalize transforms to an entire instance, for example resetting the page whenever a search filter changes
+
+```ts
+const { computedQS } = useQuerySync();
+
+const selected = ref([])
+const page = computedQS('page')
+
+const { computedQS: filterComputed } = useQuerySync({
+  finalQueryTransformer: query => {
+    // reset to first page when filters change
+    query.page = null;
+    // reset the selection when filters change
+    selected.value = [];
+    return query;
+  },
+});
+
+const search = filterComputed('q')
+const style = filterComputed('style')
+// ...
+```
 
 ### Multiple values in query
 
@@ -151,7 +190,7 @@ tabs
 
 `[storageConfig: null] = { key: string, store: Storage }`
 
-Maintains the scheduler's current query under the given `key`. The values are loaded into the route by the computedQS objects themselves and avoid unnecessary route calls.
+Maintains the scheduler's current query under the given `key`. The values are loaded into the route by the computedQS objects themselves to avoid unnecessary `router` calls and only populate the relevant parameters.
 
 ## License
 
